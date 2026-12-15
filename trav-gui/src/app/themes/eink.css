@@ -271,6 +271,7 @@
   --text-faint: #c2bfb7;
   --line-soft: #4a4946;
   --accent-text: #f1efe9;
+  --up: #d9d6ce;
   background: var(--ek-ink);
   color: var(--text);
   animation: einkRefresh 0.26s steps(1, end) !important;

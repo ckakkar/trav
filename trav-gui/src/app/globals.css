@@ -6420,6 +6420,12 @@ body[data-resizing] .main {
   outline: 2px solid currentColor !important;
   outline-offset: -4px !important;
 }
+/* The current filter's highlight is a layer over the button, hiding its own
+   ring: draw the ring on the highlight too. */
+:root .filter:focus-visible > .filter-active {
+  outline: 2px solid currentColor !important;
+  outline-offset: -4px !important;
+}
 
 /* A narrow window keeps the readings that matter in the status bar: the
    engine, the port, free space and the speeds; DHT and peer counts give way. */

@@ -336,6 +336,26 @@ describe("found in QA", () => {
     await settle();
     expect(changes.filter((c) => c.method === "remove")).toEqual([]);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+    // Nor does the row menu: two selected, one filtered out, Remove takes one.
+    await click(rowOf("ubuntu"));
+    await act(async () => {
+      for (const type of ["mousedown", "click"]) rowOf("Blender")!.dispatchEvent(new MouseEvent(type, { bubbles: true, metaKey: true, button: 0 }));
+    });
+    await type(host.querySelector(".tb-search input"), "ubuntu");
+    await settle(500);
+    await act(async () => rowOf("ubuntu")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 200, clientY: 200 })));
+    await settle();
+    const remove = [...document.querySelectorAll(".ctx-item")].find((b) => /^Remove( \d+)?$/.test(b.querySelector(".ctx-label")?.textContent ?? ""));
+    expect(remove?.querySelector(".ctx-label")?.textContent).toBe("Remove");
+    await click(remove);
+    await settle();
+    // Confirm before removing is on: the dialog names one torrent, and removes it.
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.textContent).toContain("ubuntu");
+    expect(dialog?.textContent).not.toContain("Blender");
+    await click([...dialog!.querySelectorAll("button")].find((b) => /^Remove/.test(b.textContent?.trim() ?? "")));
+    await settle();
+    expect(changes.filter((c) => c.method === "remove").map((c) => (c.params as { hashes: string[] }).hashes)).toEqual([[LIBRARY[0].infoHash]]);
     expectHealthy();
   });
 

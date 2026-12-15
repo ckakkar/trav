@@ -697,7 +697,8 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
   );
 
   const menuItems = (hash: string): MenuEntry[] => {
-    const hashes = selected.has(hash) ? [...selected] : [hash];
+    // Only selected rows on screen, as everywhere else (never one the filter hides).
+    const hashes = selected.has(hash) ? [...selected].filter((h) => h === hash || visibleSet.has(h)) : [hash];
     const t = byHash.get(hash);
     const many = hashes.length > 1;
     const paused = hashes.every((h) => byHash.get(h) && isPausedLike(byHash.get(h)!));
