@@ -33,7 +33,7 @@ Not implemented yet: torrents that are BitTorrent v2 only (hybrid v1 + v2 torren
 
 ## Build from source
 
-Needs macOS, [Rust](https://rustup.rs) 1.90+ and [Node](https://nodejs.org) 24 LTS.
+Needs macOS, [Rust](https://rustup.rs) 1.95+ and [Node](https://nodejs.org) 24 LTS.
 
 ```bash
 make install    # build Trav.app and install it in /Applications
