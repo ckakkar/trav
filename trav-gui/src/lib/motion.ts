@@ -28,9 +28,12 @@ export type Register =
   | "swarm"
   | "departures"
   | "receipt"
-  | "comic";
+  | "comic"
+  | "blueprint"
+  | "circuit"
+  | "eink";
 
-const REGISTERS: readonly string[] = ["paper", "phosphor", "pinstripe", "bevel", "bitmap", "hologram", "textmode", "teletext", "instrument", "swarm", "departures", "receipt", "comic"];
+const REGISTERS: readonly string[] = ["paper", "phosphor", "pinstripe", "bevel", "bitmap", "hologram", "textmode", "teletext", "instrument", "swarm", "departures", "receipt", "comic", "blueprint", "circuit", "eink"];
 
 function current(): Register {
   const t = typeof document === "undefined" ? "ink" : document.documentElement.dataset.theme;
@@ -163,6 +166,27 @@ export const DIALOG: Record<Register, Choreo> = {
     exit: { opacity: 0, scale: 0.8, rotate: 4, transition: { duration: 0.14, ease: "easeIn" } },
     transition: { type: "spring", stiffness: 520, damping: 13, mass: 0.8 },
   },
+  // A sheet drawn in from its top-left corner, as a drafter rules it.
+  blueprint: {
+    initial: { opacity: 0, clipPath: "inset(0 100% 100% 0)" },
+    animate: { opacity: 1, clipPath: "inset(0 0% 0% 0)" },
+    exit: { opacity: 0, transition: { duration: 0.12, ease: "easeIn" } },
+    transition: { duration: 0.34, ease: [0.3, 0, 0.2, 1] },
+  },
+  // Power comes on: current runs left to right, then the board settles.
+  circuit: {
+    initial: { opacity: 0, clipPath: "inset(0 100% 0 0)" },
+    animate: { opacity: [0, 1, 0.7, 1], clipPath: "inset(0 0% 0 0)" },
+    exit: { opacity: 0, transition: { duration: 0.1 } },
+    transition: { duration: 0.3, ease: "easeOut" },
+  },
+  // An e-paper refresh: the panel shows inverted for a beat, then clears.
+  eink: {
+    initial: { opacity: 1, filter: "invert(1)" },
+    animate: { opacity: 1, filter: ["invert(1)", "invert(1)", "invert(0)"] },
+    exit: { opacity: 0, transition: instant },
+    transition: { duration: 0.32, times: [0, 0.6, 1], ease: stepped(1) },
+  },
 };
 
 /** Context menus: out of the pointer. */
@@ -250,6 +274,24 @@ export const MENU: Record<Register, Choreo> = {
     animate: { opacity: 1, scale: 1, rotate: 0 },
     exit: { opacity: 0, scale: 0.9, transition: { duration: 0.1 } },
     transition: { type: "spring", stiffness: 700, damping: 15 },
+  },
+  blueprint: {
+    initial: { opacity: 0, clipPath: "inset(0 100% 100% 0)" },
+    animate: { opacity: 1, clipPath: "inset(0 0% 0% 0)" },
+    exit: { opacity: 0, transition: { duration: 0.08 } },
+    transition: { duration: 0.2, ease: [0.3, 0, 0.2, 1] },
+  },
+  circuit: {
+    initial: { opacity: 0, clipPath: "inset(0 100% 0 0)" },
+    animate: { opacity: 1, clipPath: "inset(0 0% 0 0)" },
+    exit: { opacity: 0, transition: { duration: 0.08 } },
+    transition: { duration: 0.16, ease: "easeOut" },
+  },
+  eink: {
+    initial: { opacity: 1, filter: "invert(1)" },
+    animate: { opacity: 1, filter: ["invert(1)", "invert(0)"] },
+    exit: { opacity: 0, transition: instant },
+    transition: { duration: 0.18, ease: stepped(1) },
   },
 };
 
@@ -339,6 +381,24 @@ export const TOAST: Record<Register, Choreo> = {
     exit: { opacity: 0, scale: 0.6, transition: { duration: 0.14 } },
     transition: { type: "spring", stiffness: 600, damping: 12, mass: 0.7 },
   },
+  blueprint: {
+    initial: { opacity: 0, x: 24 },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: 24, transition: { duration: 0.14 } },
+    transition: { duration: 0.26, ease: [0.3, 0, 0.2, 1] },
+  },
+  circuit: {
+    initial: { opacity: 0, x: 30, clipPath: "inset(0 0 0 100%)" },
+    animate: { opacity: 1, x: 0, clipPath: "inset(0 0 0 0%)" },
+    exit: { opacity: 0, transition: { duration: 0.12 } },
+    transition: { duration: 0.22, ease: "easeOut" },
+  },
+  eink: {
+    initial: { opacity: 1, filter: "invert(1)" },
+    animate: { opacity: 1, filter: ["invert(1)", "invert(0)"] },
+    exit: { opacity: 0, transition: instant },
+    transition: { duration: 0.24, ease: stepped(1) },
+  },
 };
 
 /** The shared-layout highlights (active filter, selected tab). */
@@ -357,4 +417,7 @@ export const SLIDE: Record<Register, Transition> = {
   departures: { duration: 0.2, ease: stepped(4) },
   receipt: { duration: 0.18, ease: "linear" },
   comic: { type: "spring", stiffness: 520, damping: 14, mass: 0.7 },
+  blueprint: { duration: 0.22, ease: [0.3, 0, 0.2, 1] },
+  circuit: { duration: 0.14, ease: "easeOut" },
+  eink: instant,
 };

@@ -648,20 +648,6 @@
   background: #00aaaa;
 }
 
-.theme-pick[data-pick="textmode"] .swatch {
-  border: 3px double #55ffff !important;
-  border-radius: 0;
-}
-
-.theme-pick[data-pick="textmode"] .swatch i {
-  height: 6px;
-  border-radius: 0;
-}
-
-.theme-pick[data-pick="textmode"] .swatch i:last-child {
-  background: #00aaaa !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="textmode"] .brand-mark::after {
     animation: none;

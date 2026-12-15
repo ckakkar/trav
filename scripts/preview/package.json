@@ -1,0 +1,13 @@
+{
+  "name": "trav-preview",
+  "private": true,
+  "description": "Look at Trav's UI without the app: the static build, a fake engine, WebKit.",
+  "type": "module",
+  "scripts": {
+    "serve": "node serve.mjs",
+    "thumbs": "node thumbs.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.63.0"
+  }
+}

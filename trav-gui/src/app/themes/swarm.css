@@ -574,27 +574,6 @@
   background: #5ef0d026;
 }
 
-.theme-pick[data-pick="swarm"] .swatch {
-  border-color: #5ef0d033 !important;
-  border-radius: 12px;
-  background:
-    radial-gradient(1.2px 1.2px at 18% 30%, #5ef0d0, transparent),
-    radial-gradient(1px 1px at 36% 64%, #fff, transparent),
-    radial-gradient(1.4px 1.4px at 58% 22%, #a78bfa, transparent),
-    radial-gradient(1px 1px at 74% 70%, #5ef0d0, transparent),
-    radial-gradient(1.2px 1.2px at 88% 40%, #ffd479, transparent),
-    #05060c !important;
-}
-
-.theme-pick[data-pick="swarm"] .swatch i {
-  height: 3px;
-  border-radius: 3px;
-}
-
-.theme-pick[data-pick="swarm"] .swatch i:first-child {
-  box-shadow: 0 0 8px #5ef0d0;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="swarm"] :is(.bar-head, .bar-fill) {
     animation: none !important;

@@ -820,27 +820,6 @@
   background: #c9c2b2;
 }
 
-.theme-pick[data-pick="receipt"] .swatch {
-  border: 0 !important;
-  border-radius: 0;
-  background: linear-gradient(135deg, #fbf8f1 25%, transparent 25%) -4px 100% / 8px 8px repeat-x, linear-gradient(225deg, #fbf8f1 25%, transparent 25%) -4px 100% / 8px 8px repeat-x, repeating-linear-gradient(#fbf8f1 0 5px, #e8e2d4 5px 6px) !important;
-  box-shadow: 0 1px 3px #0003;
-}
-
-.theme-pick[data-pick="receipt"] .swatch i:first-child {
-  height: 4px;
-  border-radius: 0;
-  background: repeating-linear-gradient(90deg, #232323 0 4px, transparent 4px 6px) !important;
-}
-
-.theme-pick[data-pick="receipt"] .swatch i:last-child {
-  height: 9px;
-  border-radius: 2px;
-  border: 1.5px solid #d6332a;
-  background: transparent !important;
-  rotate: -6deg;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="receipt"] .trow-sel {
     transition: none;

@@ -1121,26 +1121,6 @@
   background: var(--cm-ink);
 }
 
-.theme-pick[data-pick="comic"] .swatch {
-  border: 2px solid #171513 !important;
-  border-radius: 0;
-  background: radial-gradient(circle, #17151340 0.7px, transparent 0.9px) 0 0 / 4px 4px, linear-gradient(110deg, #00aeef 0 50%, #ffe600 50%) !important;
-  box-shadow: 3px 3px 0 #171513;
-}
-
-.theme-pick[data-pick="comic"] .swatch i {
-  height: 7px;
-  border: 1px solid #171513;
-  border-radius: 0;
-  background: #e8178a !important;
-  transform: rotate(-8deg);
-}
-
-.theme-pick[data-pick="comic"] .swatch i:last-child {
-  background: #fffdf4 !important;
-  transform: rotate(8deg);
-}
-
 /* Compact windows keep a full, reachable sidebar and readable controls. */
 @media (max-width: 1000px) {
   :root[data-theme="comic"] { --sidebar-w: 198px; }

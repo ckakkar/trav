@@ -16,6 +16,7 @@ import {
   Layers,
   ListOrdered,
   Magnet,
+  Palette as PaletteIcon,
   Pause,
   Play,
   Plus,
@@ -71,7 +72,7 @@ import { Mark } from "./Mark";
 import { TorrentTable, type Sort, type SortKey } from "./TorrentTable";
 import { DetailPanel, type DetailTab } from "./DetailPanel";
 import { AddDialog, type AddItem } from "./AddDialog";
-import { SettingsDialog, type UiPrefs } from "./SettingsDialog";
+import { SettingsDialog, type Section, type UiPrefs } from "./SettingsDialog";
 import { Palette, type Command } from "./Palette";
 import { ContextMenu, type MenuEntry } from "./ContextMenu";
 import { Modal, ease } from "./Modal";
@@ -134,6 +135,12 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
   const [addItems, setAddItems] = useState<AddItem[]>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<Section>("Downloads");
+  /** Open Settings: at `section` if given, else where it was last left. */
+  const openSettings = useCallback((section?: Section) => {
+    if (section) setSettingsSection(section);
+    setSettingsOpen(true);
+  }, []);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [removeReq, setRemoveReq] = useState<{ hashes: string[]; deleteFiles: boolean } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; hash: string } | null>(null);
@@ -469,7 +476,7 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
         openTorrentPicker();
       } else if (mod && e.key === ",") {
         e.preventDefault();
-        setSettingsOpen(true);
+        openSettings();
       } else if (mod && e.shiftKey && e.key.toLowerCase() === "l") {
         e.preventDefault();
         cycleTheme();
@@ -519,7 +526,7 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [anyModal, openTorrentPicker, cycleTheme, visible, focus, toggleRun, selectedList, requestRemove, onOpen]);
+  }, [anyModal, openTorrentPicker, openSettings, cycleTheme, visible, focus, toggleRun, selectedList, requestRemove, onOpen]);
 
   // ── Mac menu bar ──────────────────────────────────────────────────────────
   // Keep the Transfers menu in step with the selection.
@@ -542,7 +549,9 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
       case "create-torrent":
         return setCreateOpen(true);
       case "settings":
-        return setSettingsOpen(true);
+        return openSettings();
+      case "themes":
+        return openSettings("Appearance");
       case "palette":
         return setPaletteOpen((o) => !o);
       case "find":
@@ -717,13 +726,14 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
       { id: "create", label: "Create torrent…", hint: "⌘N", icon: <FilePlus2 size={14} />, run: () => setCreateOpen(true) },
       { id: "resume-all", label: "Resume all", icon: <Play size={14} />, run: () => call("resumeAll").then(refresh).catch(fail) },
       { id: "pause-all", label: "Pause all", icon: <Pause size={14} />, run: () => call("pauseAll").then(refresh).catch(fail) },
-      { id: "settings", label: "Settings", hint: "⌘,", icon: <Settings2 size={14} />, run: () => setSettingsOpen(true) },
+      { id: "settings", label: "Settings", hint: "⌘,", icon: <Settings2 size={14} />, run: () => openSettings() },
+      { id: "themes", label: "Themes…", icon: <PaletteIcon size={14} />, run: () => openSettings("Appearance") },
       { id: "update", label: "Check for updates…", icon: <RefreshCw size={14} />, run: () => runUpdateCheck(true) },
       { id: "theme", label: "Cycle theme", hint: "⌘⇧L", icon: <SunMoon size={14} />, run: () => cycleTheme() },
       ...THEMES.map((t) => ({ id: `theme-${t.id}`, label: `Theme: ${t.label}`, icon: <SunMoon size={14} />, run: () => setPrefs((p) => chooseTheme(p, t.id, darkNow())) })),
       ...FILTERS.map((f) => ({ id: `filter-${f.id}`, label: `Show ${f.label.toLowerCase()}`, icon: f.icon, run: () => setFilter(f.id) })),
     ],
-    [openTorrentPicker, openMagnet, refresh, fail, cycleTheme, runUpdateCheck],
+    [openTorrentPicker, openMagnet, openSettings, refresh, fail, cycleTheme, runUpdateCheck],
   );
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -777,8 +787,8 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
         onFilter={setFilter}
         stats={stats}
         history={history}
-        onSettings={() => setSettingsOpen(true)}
-        onTheme={(e) => cycleTheme(e)}
+        onSettings={() => openSettings()}
+        onTheme={() => openSettings("Appearance")}
         onPalette={() => setPaletteOpen(true)}
         mac
         version={version}
@@ -884,7 +894,7 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
         </div>
       </main>
 
-      <StatusBar stats={stats} link={link} onLimits={() => setSettingsOpen(true)} onAltSpeed={setAltSpeed} />
+      <StatusBar stats={stats} link={link} onLimits={() => openSettings("Bandwidth")} onAltSpeed={setAltSpeed} />
 
       <CreateDialog
         open={createOpen}
@@ -965,6 +975,8 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
         onError={(m) => toast("Settings", { body: m, tone: "error" })}
         version={version}
         onCheckUpdates={() => runUpdateCheck(true)}
+        section={settingsSection}
+        onSection={setSettingsSection}
       />
 
       <UpdateDialog

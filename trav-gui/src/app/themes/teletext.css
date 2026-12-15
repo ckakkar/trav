@@ -678,21 +678,6 @@
   background: #0000ff;
 }
 
-.theme-pick[data-pick="teletext"] .swatch {
-  border-radius: 0;
-  border-color: #0000ff !important;
-  box-shadow: inset 0 9px #0000ff;
-}
-
-.theme-pick[data-pick="teletext"] .swatch i {
-  height: 6px;
-  border-radius: 0;
-}
-
-.theme-pick[data-pick="teletext"] .swatch i:first-child {
-  background: linear-gradient(90deg, #ff0000 0 25%, #00ff00 0 50%, #ffff00 0 75%, #00ffff 0) !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="teletext"] .trow[data-tone="err"] .slabel {
     animation: none;

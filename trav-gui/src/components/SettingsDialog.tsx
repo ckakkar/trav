@@ -1,13 +1,13 @@
 "use client";
 
-import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Dices, FolderOpen } from "lucide-react";
+import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Dices, FolderOpen, Shuffle } from "lucide-react";
 import type { GlobalStats, Settings } from "@/lib/types";
 import { bytes } from "@/lib/format";
 import { call, getAutostart, pickFolder, setAutostart } from "@/lib/rpc";
 import { Modal } from "./Modal";
 import { LabelledBy, Toggle } from "./AddDialog";
-import { chooseTheme, effectiveTheme, matchTheMac, THEME_GROUPS, THEMES, useDarkAppearance, type Theme, type ThemeChoice } from "./theme";
+import { applyTheme, chooseTheme, effectiveTheme, matchTheMac, THEME_GROUPS, THEMES, useDarkAppearance, type Theme, type ThemeChoice } from "./theme";
 
 export interface UiPrefs extends ThemeChoice {
   theme: Theme;
@@ -22,7 +22,7 @@ export interface UiPrefs extends ThemeChoice {
   menuBarSpeed: boolean;
 }
 
-const SECTIONS = ["Downloads", "Bandwidth", "Network", "Interface", "App"] as const;
+export const SECTIONS = ["Downloads", "Bandwidth", "Network", "Appearance", "App"] as const;
 
 const DAYS = ["S", "M", "T", "W", "T", "F", "S"];
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -32,7 +32,114 @@ function minutes(value: string, fallback: number) {
   const [h, m] = value.split(":").map(Number);
   return Number.isFinite(h) && Number.isFinite(m) ? (h * 60 + m) % 1440 : fallback;
 }
-type Section = (typeof SECTIONS)[number];
+export type Section = (typeof SECTIONS)[number];
+
+/** The themes in gallery order, for arrow keys and Shuffle. */
+const GALLERY: Theme[] = THEME_GROUPS.flatMap((g) => g.ids);
+
+/**
+ * The theme gallery: a picture of each theme, in its family. A click puts it on
+ * at once, blooming out from the card; arrow keys move between cards.
+ */
+function ThemeGallery({ prefs, onPrefs, dark }: { prefs: UiPrefs; onPrefs: (p: UiPrefs) => void; dark: boolean }) {
+  const current = effectiveTheme(prefs, dark);
+  const label = (id?: Theme) => THEMES.find((t) => t.id === id)?.label ?? "—";
+  const [focusId, setFocusId] = useState<Theme>(current);
+  const grid = useRef<HTMLDivElement>(null);
+
+  const pick = (id: Theme, from?: HTMLElement | null) => {
+    const r = from?.getBoundingClientRect();
+    applyTheme(id, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined);
+    onPrefs(chooseTheme(prefs, id, dark));
+    setFocusId(id);
+  };
+  const card = (id: Theme) => grid.current?.querySelector<HTMLElement>(`[data-pick="${id}"]`) ?? null;
+  // Opening on a theme far down the list shows it.
+  useEffect(() => {
+    card(current)?.scrollIntoView?.({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Arrows move along the gallery (wrapping); Home and End jump to the ends.
+  // Space and Enter pick, as on any button.
+  const onKeyDown = (e: KeyboardEvent) => {
+    const i = GALLERY.indexOf(focusId);
+    const next =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? GALLERY[(i + 1) % GALLERY.length]
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? GALLERY[(i - 1 + GALLERY.length) % GALLERY.length]
+          : e.key === "Home"
+            ? GALLERY[0]
+            : e.key === "End"
+              ? GALLERY[GALLERY.length - 1]
+              : null;
+    if (!next) return;
+    e.preventDefault();
+    setFocusId(next);
+    card(next)?.focus();
+  };
+
+  return (
+    <div className="set-row set-row-wide">
+      <div className="set-label theme-head">
+        <div>
+          <div id="theme-label">Theme</div>
+          <div className="mono faint set-hint">
+            {prefs.autoTheme
+              ? `Light mode: ${label(prefs.lightTheme)} · Dark mode: ${label(prefs.darkTheme)} · a click sets the ${dark ? "Dark" : "Light"}-mode one`
+              : "a click puts it on · ⌘⇧L steps through them"}
+          </div>
+        </div>
+        <button
+          className="btn ghost"
+          onClick={(e) => {
+            const others = GALLERY.filter((id) => id !== current);
+            pick(others[Math.floor(Math.random() * others.length)], e.currentTarget);
+          }}
+        >
+          <Shuffle size={13} /> Shuffle
+        </button>
+      </div>
+      <div className="theme-groups" role="group" aria-labelledby="theme-label" ref={grid} onKeyDown={onKeyDown}>
+        {THEME_GROUPS.map((g) => (
+          <div key={g.label} className="theme-group">
+            <div className="theme-group-title">{g.label}</div>
+            <div className="theme-picks">
+              {g.ids.map((id) => {
+                const t = THEMES.find((x) => x.id === id)!;
+                const slot = prefs.autoTheme ? (prefs.lightTheme === id ? "light" : prefs.darkTheme === id ? "dark" : null) : null;
+                return (
+                  <button
+                    key={t.id}
+                    className="theme-pick"
+                    data-pick={t.id}
+                    aria-pressed={current === t.id}
+                    tabIndex={(GALLERY.includes(focusId) ? focusId : current) === t.id ? 0 : -1}
+                    onFocus={() => setFocusId(t.id)}
+                    onClick={(e) => pick(t.id, e.currentTarget)}
+                  >
+                    <span className="theme-shot" style={{ background: t.bg, borderColor: t.line }}>
+                      {/* A picture of the theme; without one, its colours stand in. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/themes/${t.id}.jpg`} alt="" loading="lazy" decoding="async" draggable={false} onError={(e) => (e.currentTarget.hidden = true)} />
+                      <i style={{ background: t.accent }} />
+                    </span>
+                    <span className="theme-name">
+                      {t.label}
+                      {slot && <span className="theme-slot mono">{slot}</span>}
+                    </span>
+                    <span className="theme-note faint">{t.note}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   // The visible label names the row's switches and number fields for VoiceOver.
@@ -79,6 +186,8 @@ export function SettingsDialog({
   onError,
   version,
   onCheckUpdates,
+  section,
+  onSection,
 }: {
   open: boolean;
   onClose: () => void;
@@ -89,13 +198,13 @@ export function SettingsDialog({
   onError: (m: string) => void;
   version: string;
   onCheckUpdates: () => Promise<void>;
+  /** The section on show. App keeps it, so Settings reopens where it was left, or where a shortcut points. */
+  section: Section;
+  onSection: (s: Section) => void;
 }) {
   const dark = useDarkAppearance();
-  const current = effectiveTheme(prefs, dark);
-  const label = (id?: Theme) => THEMES.find((t) => t.id === id)?.label ?? "—";
   const [s, setS] = useState<Settings | null>(null);
   const [orig, setOrig] = useState<string>("");
-  const [section, setSection] = useState<Section>("Downloads");
   const [saving, setSaving] = useState(false);
   const [login, setLogin] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -149,11 +258,11 @@ export function SettingsDialog({
   const kb = (b: number) => Math.round(b / 1024);
 
   return (
-    <Modal open={open} onClose={onClose} label="Settings" eyebrow="Preferences" title="Settings" width={760}>
+    <Modal open={open} onClose={onClose} label="Settings" eyebrow="Preferences" title="Settings" width={800}>
       <div className="settings">
         <nav className="set-nav">
           {SECTIONS.map((x) => (
-            <button key={x} className="set-nav-item" aria-current={section === x} onClick={() => setSection(x)}>
+            <button key={x} className="set-nav-item" aria-current={section === x} onClick={() => onSection(x)}>
               {x}
             </button>
           ))}
@@ -357,58 +466,20 @@ export function SettingsDialog({
               <Row label="Show speed in the menu bar" hint="next to Trav's icon while downloading">
                 <Toggle checked={prefs.menuBarSpeed} onChange={(v) => onPrefs({ ...prefs, menuBarSpeed: v })} label="" />
               </Row>
-            </>
-          ) : (
-            <>
-              <Row label="Match the Mac's appearance" hint="one theme in Light mode, another in Dark mode">
-                <Toggle checked={!!prefs.autoTheme} onChange={(v) => onPrefs(matchTheMac(prefs, v, dark))} label="" />
-              </Row>
-              <div className="set-row set-row-wide">
-                <div className="set-label">
-                  <div id="theme-label">Theme</div>
-                  <div className="mono faint set-hint">
-                    {prefs.autoTheme
-                      ? `Light mode: ${label(prefs.lightTheme)} · Dark mode: ${label(prefs.darkTheme)} · a click sets the ${dark ? "Dark" : "Light"}-mode one`
-                      : "⌘⇧L cycles through them"}
-                  </div>
-                </div>
-                <div className="theme-groups" role="group" aria-labelledby="theme-label">
-                  {THEME_GROUPS.map((g) => (
-                    <div key={g.label} className="theme-group">
-                      <div className="theme-group-title">{g.label}</div>
-                      <div className="theme-picks">
-                        {g.ids.map((id) => {
-                          const t = THEMES.find((x) => x.id === id)!;
-                          const slot = prefs.autoTheme ? (prefs.lightTheme === id ? "light" : prefs.darkTheme === id ? "dark" : null) : null;
-                          return (
-                            <button
-                              key={t.id}
-                              className="theme-pick"
-                              data-pick={t.id}
-                              aria-pressed={current === t.id}
-                              onClick={() => onPrefs(chooseTheme(prefs, t.id, dark))}
-                            >
-                              <span className="swatch" style={{ background: t.bg, borderColor: t.line }}>
-                                <i style={{ background: t.accent }} />
-                                <i style={{ background: t.text }} />
-                              </span>
-                              <span className="mono">{t.label}</span>
-                              {slot && <span className="theme-slot mono">{slot}</span>}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
               <Row label="Notify when a download completes">
                 <Toggle checked={prefs.notify} onChange={(v) => onPrefs({ ...prefs, notify: v })} label="" />
               </Row>
               <Row label="Confirm before removing">
                 <Toggle checked={prefs.confirmRemove} onChange={(v) => onPrefs({ ...prefs, confirmRemove: v })} label="" />
               </Row>
-              <Row label="CRT scanlines" hint="phosphor theme only">
+            </>
+          ) : (
+            <>
+              <Row label="Match the Mac's appearance" hint="one theme in Light mode, another in Dark mode">
+                <Toggle checked={!!prefs.autoTheme} onChange={(v) => onPrefs(matchTheMac(prefs, v, dark))} label="" />
+              </Row>
+              <ThemeGallery prefs={prefs} onPrefs={onPrefs} dark={dark} />
+              <Row label="CRT scanlines" hint="Phosphor only">
                 <Toggle checked={prefs.scanlines} onChange={(v) => onPrefs({ ...prefs, scanlines: v })} label="" />
               </Row>
             </>
@@ -416,7 +487,7 @@ export function SettingsDialog({
         </div>
       </div>
       <footer className="modal-foot">
-        <span className="mono faint">{section === "Interface" || section === "App" ? "these apply instantly" : dirty ? "unsaved changes" : "engine settings"}</span>
+        <span className="mono faint">{section === "Appearance" || section === "App" ? "these apply instantly" : dirty ? "unsaved changes" : "engine settings"}</span>
         <div className="foot-actions">
           <button className="btn ghost" onClick={onClose}>
             Close

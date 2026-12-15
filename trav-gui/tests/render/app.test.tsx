@@ -14,7 +14,7 @@ import { torrent } from "../unit/fixtures";
 // React reads this to decide whether act() is in charge of scheduling.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const THEMES = ["ink", "paper", "phosphor", "pinstripe", "bevel", "bitmap", "hologram", "textmode", "teletext", "instrument", "swarm", "departures", "receipt", "comic"] as const;
+const THEMES = ["ink", "paper", "phosphor", "pinstripe", "bevel", "bitmap", "hologram", "textmode", "teletext", "instrument", "swarm", "departures", "receipt", "comic", "blueprint", "circuit", "eink"] as const;
 
 const LIBRARY: TorrentSummary[] = [
   torrent({ infoHash: "1".repeat(40), name: "ubuntu-26.04-desktop-amd64.iso", status: "downloading", progress: 0.41, downloadRate: 3_000_000, uploadRate: 90_000, eta: 900, peers: 61, seeds: 48 }),
@@ -200,7 +200,7 @@ describe.each(THEMES)("the window in %s", (theme) => {
     await mount(theme);
     await click(host.querySelector('[aria-label="Settings"]'));
     await settle();
-    for (const tab of ["Downloads", "Bandwidth", "Network", "Interface", "App"]) {
+    for (const tab of ["Downloads", "Bandwidth", "Network", "Appearance", "App"]) {
       await click(byText(".set-nav-item", tab));
       await settle(20);
     }
@@ -250,6 +250,49 @@ describe.each(THEMES)("the window in %s", (theme) => {
     await settle(200);
     expect(document.body.textContent).toContain("Night of the Living Dead (1968)");
     expect(document.body.textContent).toContain("Subs/");
+    expectHealthy();
+  });
+});
+
+describe("the theme gallery", () => {
+  it("opens from the sidebar at Appearance; arrows move along it and a click puts a theme on", async () => {
+    mockEngine(LIBRARY);
+    await mount("ink");
+    await click(host.querySelector('[aria-label="Themes"]'));
+    await settle();
+    expect(host.querySelector('.set-nav-item[aria-current="true"]')?.textContent).toBe("Appearance");
+    const cards = [...host.querySelectorAll<HTMLElement>(".theme-pick")];
+    expect(cards.map((c) => c.dataset.pick).sort()).toEqual([...THEMES].sort());
+    expect(host.querySelector('.theme-pick[aria-pressed="true"]')?.getAttribute("data-pick")).toBe("ink");
+    // One card in the Tab order; the arrow keys move between them.
+    expect(cards.filter((c) => c.tabIndex === 0).map((c) => c.dataset.pick)).toEqual(["ink"]);
+    const ink = host.querySelector<HTMLElement>('[data-pick="ink"]')!;
+    ink.focus();
+    await act(async () => ink.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    expect((document.activeElement as HTMLElement | null)?.dataset.pick).toBe("paper");
+    await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
+    expect((document.activeElement as HTMLElement | null)?.dataset.pick).toBe("eink");
+    await click(host.querySelector('[data-pick="receipt"]'));
+    await settle();
+    expect(document.documentElement.dataset.theme).toBe("receipt");
+    expect(JSON.parse(localStorage.getItem("trav.ui.prefs")!).theme).toBe("receipt");
+    expect(host.querySelector('.theme-pick[aria-pressed="true"]')?.getAttribute("data-pick")).toBe("receipt");
+    expectHealthy();
+  });
+
+  it("opens at Bandwidth from the status bar, and ⌘, reopens where Settings was left", async () => {
+    mockEngine(LIBRARY);
+    await mount("ink");
+    await settle(200);
+    await click(host.querySelector('[title="Bandwidth limits"]'));
+    await settle();
+    expect(host.querySelector('.set-nav-item[aria-current="true"]')?.textContent).toBe("Bandwidth");
+    await click(byText(".set-nav-item", "Network"));
+    await click(host.querySelector('[aria-label="Close"]'));
+    await settle();
+    await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: ",", metaKey: true })));
+    await settle();
+    expect(host.querySelector('.set-nav-item[aria-current="true"]')?.textContent).toBe("Network");
     expectHealthy();
   });
 });

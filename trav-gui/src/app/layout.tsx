@@ -4,13 +4,17 @@ import { GeistMono } from "geist/font/mono";
 // Paper's face: one variable family, from extra-condensed poster type to text.
 import "@fontsource-variable/archivo/wdth.css";
 // The newer themes' faces, Latin only: Textmode, Teletext, Instrument and
-// Receipt (Doto), Comic (Bangers, Comic Neue).
+// Receipt (Doto), Comic (Bangers, Comic Neue), Blueprint (Architects
+// Daughter), Circuit (Share Tech Mono) and E-ink (Literata).
 import "@fontsource/vt323/latin-400.css";
 import "@fontsource/tiny5/latin-400.css";
 import "@fontsource-variable/doto/wght.css";
 import "@fontsource/bangers/latin-400.css";
 import "@fontsource/comic-neue/latin-400.css";
 import "@fontsource/comic-neue/latin-700.css";
+import "@fontsource/architects-daughter/latin-400.css";
+import "@fontsource/share-tech-mono/latin-400.css";
+import "@fontsource-variable/literata/opsz.css";
 import "./globals.css";
 // One stylesheet per newer theme, after the shared one.
 import "./themes/textmode.css";
@@ -20,6 +24,9 @@ import "./themes/swarm.css";
 import "./themes/departures.css";
 import "./themes/receipt.css";
 import "./themes/comic.css";
+import "./themes/blueprint.css";
+import "./themes/circuit.css";
+import "./themes/eink.css";
 
 export const metadata: Metadata = {
   title: "Trav",

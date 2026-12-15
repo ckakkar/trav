@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
 
-// Fourteen registers. Ink, Paper and Phosphor; the retro ones (Pinstripe,
-// Bevel, Bitmap, Textmode, Teletext); the futuristic ones (Hologram,
-// Instrument, and Swarm, alive with particles that follow the transfers); and
-// found objects, where the window becomes something else entirely (a
-// split-flap departure board, a till receipt, a comic page).
+// Seventeen registers. Ink, Paper and Phosphor; the retro ones (Pinstripe,
+// Bevel, Bitmap, Textmode, Teletext, Blueprint); the futuristic ones
+// (Hologram, Instrument, Swarm, alive with particles that follow the
+// transfers, and Circuit); and found objects, where the window becomes
+// something else entirely (a split-flap departure board, a till receipt, a
+// comic page, an e-reader).
 
 export type Theme =
   | "ink"
@@ -20,24 +21,33 @@ export type Theme =
   | "swarm"
   | "departures"
   | "receipt"
-  | "comic";
+  | "comic"
+  | "blueprint"
+  | "circuit"
+  | "eink";
 
-/** `dark`: which half of the Mac's appearance a theme suits, for "Match the Mac". */
-export const THEMES: { id: Theme; label: string; bg: string; line: string; accent: string; text: string; dark: boolean }[] = [
-  { id: "ink", label: "Ink", bg: "#04070d", line: "#1c2537", accent: "#56c7ff", text: "#e3eaf4", dark: true },
-  { id: "paper", label: "Paper", bg: "#f9f8f4", line: "#1d2873", accent: "#ff3d8a", text: "#1d2873", dark: false },
-  { id: "phosphor", label: "Phosphor", bg: "#000000", line: "#123a20", accent: "#6af59a", text: "#45cf6c", dark: true },
-  { id: "pinstripe", label: "Pinstripe", bg: "#f1f2f4", line: "#9ba3ae", accent: "#1466bb", text: "#26313e", dark: false },
-  { id: "bevel", label: "Bevel", bg: "#c0c0c0", line: "#808080", accent: "#000080", text: "#000000", dark: false },
-  { id: "bitmap", label: "Bitmap", bg: "#ffffff", line: "#000000", accent: "#000000", text: "#000000", dark: false },
-  { id: "hologram", label: "Hologram", bg: "#05030c", line: "#2e2660", accent: "#ff5fd2", text: "#eeebff", dark: true },
-  { id: "textmode", label: "Textmode", bg: "#0000aa", line: "#55ffff", accent: "#ffff55", text: "#aaaaaa", dark: true },
-  { id: "teletext", label: "Teletext", bg: "#000000", line: "#0000ff", accent: "#ffff00", text: "#ffffff", dark: true },
-  { id: "instrument", label: "Instrument", bg: "#e8e6e0", line: "#c6c2b8", accent: "#ff4f12", text: "#151514", dark: false },
-  { id: "swarm", label: "Swarm", bg: "#05060c", line: "#1a1d2e", accent: "#5ef0d0", text: "#e8ecf6", dark: true },
-  { id: "departures", label: "Departures", bg: "#111214", line: "#2a2c30", accent: "#ffcc1a", text: "#f2efe6", dark: true },
-  { id: "receipt", label: "Receipt", bg: "#fbf8f1", line: "#2b2b2b", accent: "#d6332a", text: "#232323", dark: false },
-  { id: "comic", label: "Comic", bg: "#fff6d6", line: "#111111", accent: "#e8178a", text: "#111111", dark: false },
+/**
+ * `dark`: which half of the Mac's appearance a theme suits, for "Match the Mac".
+ * `note`: one line for the theme gallery in Settings.
+ */
+export const THEMES: { id: Theme; label: string; note: string; bg: string; line: string; accent: string; text: string; dark: boolean }[] = [
+  { id: "ink", label: "Ink", note: "Deep navy glass, cool light", bg: "#04070d", line: "#1c2537", accent: "#56c7ff", text: "#e3eaf4", dark: true },
+  { id: "paper", label: "Paper", note: "Navy ink and a pink highlighter", bg: "#f9f8f4", line: "#1d2873", accent: "#ff3d8a", text: "#1d2873", dark: false },
+  { id: "phosphor", label: "Phosphor", note: "A green-screen terminal", bg: "#000000", line: "#123a20", accent: "#6af59a", text: "#45cf6c", dark: true },
+  { id: "pinstripe", label: "Pinstripe", note: "Glossy early-2000s desktop", bg: "#f1f2f4", line: "#9ba3ae", accent: "#1466bb", text: "#26313e", dark: false },
+  { id: "bevel", label: "Bevel", note: "Grey, bevelled, nineties", bg: "#c0c0c0", line: "#808080", accent: "#000080", text: "#000000", dark: false },
+  { id: "bitmap", label: "Bitmap", note: "One bit: black on white", bg: "#ffffff", line: "#000000", accent: "#000000", text: "#000000", dark: false },
+  { id: "hologram", label: "Hologram", note: "Iridescent foil", bg: "#05030c", line: "#2e2660", accent: "#ff5fd2", text: "#eeebff", dark: true },
+  { id: "textmode", label: "Textmode", note: "Blue text-mode screens", bg: "#0000aa", line: "#55ffff", accent: "#ffff55", text: "#aaaaaa", dark: true },
+  { id: "teletext", label: "Teletext", note: "Blocky broadcast pages", bg: "#000000", line: "#0000ff", accent: "#ffff00", text: "#ffffff", dark: true },
+  { id: "instrument", label: "Instrument", note: "A hardware synth's panel", bg: "#e8e6e0", line: "#c6c2b8", accent: "#ff4f12", text: "#151514", dark: false },
+  { id: "swarm", label: "Swarm", note: "Particles that follow your transfers", bg: "#05060c", line: "#1a1d2e", accent: "#5ef0d0", text: "#e8ecf6", dark: true },
+  { id: "departures", label: "Departures", note: "A split-flap station board", bg: "#111214", line: "#2a2c30", accent: "#ffcc1a", text: "#f2efe6", dark: true },
+  { id: "receipt", label: "Receipt", note: "A till roll on a steel counter", bg: "#fbf8f1", line: "#2b2b2b", accent: "#d6332a", text: "#232323", dark: false },
+  { id: "comic", label: "Comic", note: "A pop-art comic page", bg: "#fff6d6", line: "#111111", accent: "#e8178a", text: "#111111", dark: false },
+  { id: "blueprint", label: "Blueprint", note: "A technical drawing, white on blue", bg: "#123a6b", line: "#7fa7d6", accent: "#ff7a59", text: "#eef4ff", dark: true },
+  { id: "circuit", label: "Circuit", note: "A circuit board, its traces lit by data", bg: "#0b3d23", line: "#b87333", accent: "#ffb347", text: "#f2f5ef", dark: true },
+  { id: "eink", label: "E-ink", note: "An e-reader screen, refresh flash and all", bg: "#e9e7e1", line: "#8a8883", accent: "#1a1a1a", text: "#1a1a1a", dark: false },
 ];
 
 /** Every theme arrives as a bloom from where you clicked (the window's center without a pointer). */
@@ -50,16 +60,22 @@ function reveal(origin: { x: number; y: number }): { clipPath: string[]; duratio
   };
 }
 
+/** The theme a started view transition is about to put in place. */
+let pending: Theme | null = null;
+
 /** Apply a theme, blooming it in where supported. */
 export function applyTheme(theme: Theme, origin?: { x: number; y: number }) {
   const root = document.documentElement;
-  if (root.dataset.theme === theme) return;
+  // A transition swaps the theme a frame or two later: a second call for the
+  // same theme in the meantime (the click, then App's effect) is the same swap.
+  if ((pending ?? root.dataset.theme) === theme) return;
   // Registers rest in different places (Paper's highlighter is scaled to zero,
   // Ink's capsule is transparent): with transitions on, every row would animate
   // between them. Swap with transitions off, then turn them back on.
   root.dataset.switching = "";
   const settle = () => requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.switching));
   const swap = () => {
+    if (pending === theme) pending = null;
     root.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
     meta?.setAttribute("content", THEMES.find((t) => t.id === theme)!.bg);
@@ -72,6 +88,7 @@ export function applyTheme(theme: Theme, origin?: { x: number; y: number }) {
     return;
   }
   const { clipPath, duration, easing } = reveal(origin ?? { x: innerWidth / 2, y: innerHeight / 2 });
+  pending = theme;
   const t = doc.startViewTransition(swap);
   t.ready
     .then(() => root.animate({ clipPath }, { duration, easing, pseudoElement: "::view-transition-new(root)" }).finished)
@@ -81,12 +98,12 @@ export function applyTheme(theme: Theme, origin?: { x: number; y: number }) {
 
 export const isTheme = (t: unknown): t is Theme => THEMES.some((x) => x.id === t);
 
-/** The theme list in Settings, in three families. */
+/** The theme gallery in Settings, in four families. */
 export const THEME_GROUPS: { label: string; ids: Theme[] }[] = [
   { label: "Originals", ids: ["ink", "paper", "phosphor"] },
-  { label: "Retro", ids: ["pinstripe", "bevel", "bitmap", "textmode", "teletext"] },
-  { label: "Future", ids: ["hologram", "instrument", "swarm"] },
-  { label: "Found objects", ids: ["departures", "receipt", "comic"] },
+  { label: "Retro", ids: ["pinstripe", "bevel", "bitmap", "textmode", "teletext", "blueprint"] },
+  { label: "Future", ids: ["hologram", "instrument", "swarm", "circuit"] },
+  { label: "Found objects", ids: ["departures", "receipt", "comic", "eink"] },
 ];
 
 /** The theme choice: one theme, or (Match the Mac) one for Light mode and one for Dark. */

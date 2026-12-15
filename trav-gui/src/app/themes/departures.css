@@ -695,21 +695,6 @@
   background: #2a2c30;
 }
 
-.theme-pick[data-pick="departures"] .swatch {
-  border-color: #000 !important;
-  border-radius: 3px;
-  background: linear-gradient(transparent 49%, #000 49% 51%, transparent 51%) 0 0 / 7px 100%, repeating-linear-gradient(90deg, #26272b 0 6px, #0b0c0d 6px 7px) !important;
-}
-
-.theme-pick[data-pick="departures"] .swatch i {
-  height: 5px;
-  border-radius: 0;
-}
-
-.theme-pick[data-pick="departures"] .swatch i:last-child {
-  background: #f2efe6 !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="departures"] .slabel,
   :root[data-theme="departures"] .trow[data-tone="err"] .slabel {
