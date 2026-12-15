@@ -1,0 +1,800 @@
+/* Blueprint — ruled Prussian-blue stock, dimension lines and red pencil.
+   Drawings stay blue; tools and dialogs sit on lighter tracing paper. */
+:root[data-theme="blueprint"] {
+  --font-sans: var(--font-geist-sans), "Helvetica Neue", sans-serif;
+  --font-code: var(--font-geist-mono), ui-monospace, monospace;
+  --font-data: var(--font-code);
+  --font-label: "Architects Daughter", "Helvetica Neue", sans-serif;
+  --font-display: var(--font-label);
+  --display-weight: 400;
+  --display-tracking: 0;
+  --data-size: 11px;
+  --label-size: 12px;
+  --label-weight: 400;
+  --label-case: none;
+  --label-tracking: 0.01em;
+  --radius: 1px;
+  --radius-lg: 1px;
+  --sidebar-w: 222px;
+  --row-h: 52px;
+  --status-h: 32px;
+  --canvas: #0d2d53;
+  --bg: #123a6b;
+  --bg-raised: #173f6d;
+  --bg-inset: #0f315a;
+  --bg-hover: #1c4877;
+  --line: #7fa7d6;
+  --line-soft: #5883ad;
+  --text: #eef4ff;
+  --text-dim: #d6e9ff;
+  --text-faint: #bfd8f2;
+  --accent: #d8edff;
+  --accent-hi: #ffffff;
+  --accent-text: #eef4ff;
+  --accent-soft: #d8edff1b;
+  --accent-line: #bfd8f2;
+  --accent-ink: #132f53;
+  --up: #b6daf8;
+  --ok: #d9eeff;
+  --warn: #d9eeff;
+  --err: #ffb7a6;
+  --scrim: #061b36a8;
+  --shadow: 0 14px 45px #041a34a0;
+  --graph: plain;
+  --map-have: #d4e9ff;
+  --map-flight: #ff9279;
+  --map-empty: #234b76;
+  --map-flash: #ffffff;
+  --bp-redline: #ff7a59;
+  --bp-grid:
+    linear-gradient(#b7daf321 1px, transparent 1px) 0 0 / 100% 90px,
+    linear-gradient(90deg, #b7daf321 1px, transparent 1px) 0 0 / 90px 100%,
+    linear-gradient(#b7daf30d 1px, transparent 1px) 0 0 / 100% 18px,
+    linear-gradient(90deg, #b7daf30d 1px, transparent 1px) 0 0 / 18px 100%;
+  --bp-registration:
+    radial-gradient(circle, transparent 0 3px, currentColor 3.5px 4px, transparent 4.5px),
+    linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+  color-scheme: dark;
+}
+
+/* Paper and the rules that divide the drawing into views. */
+:root[data-theme="blueprint"] .app {
+  column-gap: 8px;
+  padding: 8px 8px 0;
+  background: var(--bp-grid),
+    radial-gradient(ellipse at 14% 26%, #9cc2ed13, transparent 50%),
+    radial-gradient(ellipse at 88% 76%, #061b372b, transparent 62%),
+    var(--bg);
+}
+
+:root[data-theme="blueprint"] :is(.sidebar, .main) {
+  border: 1px solid var(--line);
+  background: transparent;
+}
+
+:root[data-theme="blueprint"] :is(.brand, .toolbar, .tabs, .speedcard, .side-foot, .thead, .pane-bar, .gt-head) {
+  background-color: #103458eb;
+  border-color: var(--line);
+}
+
+:root[data-theme="blueprint"] :is(.brand, .toolbar, .thead, .pane-bar) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-theme="blueprint"] .thead {
+  background-color: var(--bg-inset);
+}
+
+:root[data-theme="blueprint"] .brand {
+  gap: 10px;
+  padding-inline: 15px;
+  position: relative;
+}
+
+:root[data-theme="blueprint"] .brand::after,
+:root[data-theme="blueprint"] .toolbar::before,
+:root[data-theme="blueprint"] .tab[aria-selected="true"]::before {
+  content: "";
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--line);
+  background: var(--bp-registration);
+  pointer-events: none;
+}
+
+:root[data-theme="blueprint"] .brand::after {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+
+:root[data-theme="blueprint"] .brand-mark {
+  font-size: 44px;
+}
+
+:root[data-theme="blueprint"] .brand-sub {
+  font-family: var(--font-label);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+:root[data-theme="blueprint"] :is(.toolbar, .tabs) {
+  gap: 8px;
+}
+
+:root[data-theme="blueprint"] .toolbar {
+  padding-inline: 16px;
+}
+
+:root[data-theme="blueprint"] .tb-title h1 {
+  font-size: 31px;
+}
+
+:root[data-theme="blueprint"] :is(.filter, .set-nav-item, .btn, .chip) {
+  font-family: var(--font-label);
+  font-weight: 400;
+}
+
+:root[data-theme="blueprint"] .filter {
+  flex: none;
+  border-bottom: 1px dashed #9ac3ec4d;
+  font-size: 15px;
+}
+
+:root[data-theme="blueprint"] .filter-active {
+  background: #234e7a;
+  box-shadow: inset 2px 0 var(--bp-redline);
+}
+
+:root[data-theme="blueprint"] .filter:hover {
+  background-color: var(--bg-hover);
+}
+
+/* The active fill covers the button outline, so rule the ring above it. */
+:root[data-theme="blueprint"] .filter:focus-visible::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 2px;
+  border: 2px solid var(--text);
+  pointer-events: none;
+}
+
+:root[data-theme="blueprint"] .speed-big {
+  font-family: var(--font-code);
+  line-height: 1.2;
+}
+
+:root[data-theme="blueprint"] .speed-num.down .speed-big {
+  font-size: 29px;
+}
+
+:root[data-theme="blueprint"] .speed-num.up .speed-big {
+  font-size: 18px;
+  color: var(--up);
+}
+
+:root[data-theme="blueprint"] .side-graph {
+  margin: 5px 12px;
+  width: calc(100% - 24px);
+}
+
+:root[data-theme="blueprint"] :is(.side-graph, .speed-graph) {
+  border: 1px solid var(--line-soft);
+  background: var(--bp-grid), var(--bg-inset);
+}
+
+:root[data-theme="blueprint"] .side-foot {
+  padding: 7px 9px;
+  gap: 4px;
+}
+
+:root[data-theme="blueprint"] :is(.side-foot, .tb-actions) .icon-btn {
+  border: 1px solid #84a9d280;
+  background: var(--bg-inset);
+}
+
+/* Dimension lines keep their thin measure at any zoom or progress. */
+:root[data-theme="blueprint"] .trow {
+  border-bottom: 1px solid #9cc5f24a;
+}
+
+:root[data-theme="blueprint"] .trow:hover {
+  background: var(--bg-hover);
+}
+
+:root[data-theme="blueprint"] .trow-sel {
+  inset: 4px 5px;
+  border-inline: 2px solid var(--bp-redline);
+  background:
+    linear-gradient(var(--bp-redline), var(--bp-redline)) left top / 10px 1px no-repeat,
+    linear-gradient(var(--bp-redline), var(--bp-redline)) left bottom / 10px 1px no-repeat,
+    linear-gradient(var(--bp-redline), var(--bp-redline)) right top / 10px 1px no-repeat,
+    linear-gradient(var(--bp-redline), var(--bp-redline)) right bottom / 10px 1px no-repeat,
+    #b9deff17;
+}
+
+:root[data-theme="blueprint"] .trow[data-focused]::before {
+  inset: 3px 5px;
+  width: auto;
+  border: 1px dashed #cbe6ff83;
+  border-radius: 0;
+  background: none;
+  pointer-events: none;
+}
+
+:root[data-theme="blueprint"] .trow[data-status="error"]::after {
+  content: "";
+  position: absolute;
+  inset: 4px 5px;
+  opacity: 0.95;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 100%, transparent 57%, var(--bp-redline) 61% 70%, transparent 74%) 0 0 / 16px 6px repeat-x,
+    radial-gradient(ellipse at 50% 0%, transparent 57%, var(--bp-redline) 61% 70%, transparent 74%) 0 100% / 16px 6px repeat-x,
+    radial-gradient(ellipse at 100% 50%, transparent 57%, var(--bp-redline) 61% 70%, transparent 74%) 0 0 / 6px 16px repeat-y,
+    radial-gradient(ellipse at 0% 50%, transparent 57%, var(--bp-redline) 61% 70%, transparent 74%) 100% 0 / 6px 16px repeat-y;
+}
+
+:root[data-theme="blueprint"] .trow .c-idx {
+  padding-left: 4px;
+}
+
+:root[data-theme="blueprint"] :is(.trow .num, .gt-row > .num:not(.peer-has), .gt-row > :first-child:not(.t-status)) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-theme="blueprint"] .trow .c-prog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 4px;
+  isolation: isolate;
+  --bp-dimension: #d8edff;
+  --bp-tag: #123a6b;
+}
+
+:root[data-theme="blueprint"] .trow[data-status="error"] .c-prog {
+  --bp-dimension: var(--err);
+}
+
+:root[data-theme="blueprint"] .trow[data-selected] .c-prog,
+:root[data-theme="blueprint"] .trow:hover .c-prog {
+  --bp-tag: #1e4876;
+}
+
+:root[data-theme="blueprint"] .trow .bar-wrap {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding-inline: 5px;
+  height: 19px;
+  background:
+    linear-gradient(var(--bp-dimension), var(--bp-dimension)) left center / 1px 16px no-repeat,
+    linear-gradient(var(--bp-dimension), var(--bp-dimension)) right center / 1px 16px no-repeat,
+    linear-gradient(var(--bp-dimension), var(--bp-dimension)) center / 100% 1px no-repeat;
+}
+
+:root[data-theme="blueprint"] .trow .bar-wrap::before,
+:root[data-theme="blueprint"] .trow .bar-wrap::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  width: 6px;
+  height: 7px;
+  background: var(--bp-dimension);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+
+:root[data-theme="blueprint"] .trow .bar-wrap::before {
+  left: 1px;
+}
+
+:root[data-theme="blueprint"] .trow .bar-wrap::after {
+  right: 1px;
+  transform: scaleX(-1);
+}
+
+:root[data-theme="blueprint"] .trow .bar {
+  height: 9px;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme="blueprint"] .trow .bar-fill {
+  background: var(--bp-dimension);
+  opacity: 1;
+  animation: none;
+  clip-path: inset(3px 0);
+}
+
+:root[data-theme="blueprint"] .trow:is([data-status="checking"], [data-status="paused"], [data-status="queued"]) .bar-fill {
+  background: repeating-linear-gradient(125deg, var(--bp-dimension) 0 1px, transparent 1px 4px);
+  clip-path: none;
+}
+
+:root[data-theme="blueprint"] .trow[data-status="queued"] .bar {
+  background: repeating-linear-gradient(125deg, #b7daf34d 0 1px, transparent 1px 5px);
+}
+
+:root[data-theme="blueprint"] .trow[data-status="metadata"] .bar-fill {
+  inset: 0;
+  width: auto;
+  transform: none;
+  translate: none;
+  opacity: 0.65;
+  clip-path: none;
+  background: repeating-linear-gradient(90deg, transparent 0 7px, var(--bp-dimension) 7px 8px);
+}
+
+:root[data-theme="blueprint"] .trow .bar-head {
+  display: none;
+  animation: none;
+}
+
+:root[data-theme="blueprint"] .trow .bar-pct {
+  grid-area: 1 / 1;
+  justify-self: center;
+  z-index: 1;
+  width: auto;
+  padding: 0 4px;
+  background: var(--bp-tag);
+  color: var(--bp-dimension);
+  font-size: 11px;
+}
+
+:root[data-theme="blueprint"] .trow .c-status {
+  gap: 5px;
+}
+
+:root[data-theme="blueprint"] .trow :is(.c-status, .slabel) {
+  white-space: nowrap;
+}
+
+:root[data-theme="blueprint"] .trow .sdot {
+  border: 1px solid currentColor;
+  border-radius: 0;
+  color: var(--text-dim);
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme="blueprint"] .trow:is([data-status="downloading"], [data-status="seeding"], [data-status="finished"]) .sdot {
+  background: currentColor;
+}
+
+:root[data-theme="blueprint"] .trow[data-status="error"] .sdot {
+  color: var(--err);
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+:root[data-theme="blueprint"] .trow .sdot::after {
+  content: none;
+}
+
+/* Enlarged drawing views, schedule tables and the plotted speed trace. */
+:root[data-theme="blueprint"] .resizer {
+  background: var(--bg-inset);
+}
+
+:root[data-theme="blueprint"] .resizer span {
+  background: var(--line);
+  border-radius: 0;
+}
+
+:root[data-theme="blueprint"] .tab {
+  border-inline: 1px solid transparent;
+}
+
+:root[data-theme="blueprint"] .tab[aria-selected="true"] {
+  background: var(--bg-raised);
+  border-inline-color: var(--line);
+}
+
+:root[data-theme="blueprint"] .tab-underline {
+  left: 0;
+  right: 0;
+  background: var(--bp-redline);
+}
+
+:root[data-theme="blueprint"] .ov-name {
+  font-size: 26px;
+}
+
+:root[data-theme="blueprint"] .ov-pct {
+  font-family: var(--font-code);
+  font-size: clamp(29px, 4vw, 56px);
+}
+
+:root[data-theme="blueprint"] :is(.stats, .piecemap) {
+  background-color: #103458b0;
+}
+
+:root[data-theme="blueprint"] .piecemap {
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+
+:root[data-theme="blueprint"] .stats {
+  grid-template-columns: repeat(auto-fill, minmax(143px, 1fr));
+}
+
+:root[data-theme="blueprint"] :is(.stat-v, .file-name) {
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme="blueprint"] .pane-bar {
+  z-index: 2;
+  background-color: var(--bg-inset);
+}
+
+:root[data-theme="blueprint"] :is(.gt-row, .file-row) {
+  border-bottom-style: dashed;
+}
+
+:root[data-theme="blueprint"] :is(.file-prog, .peer-has) .bar {
+  border-radius: 0;
+}
+
+:root[data-theme="blueprint"] .statusbar {
+  gap: 0;
+  margin-top: 3px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background-color: var(--bg-inset);
+}
+
+:root[data-theme="blueprint"] .sb-item {
+  align-self: stretch;
+  min-width: 0;
+  padding-inline: 10px;
+  border-right: 1px solid var(--line-soft);
+}
+
+:root[data-theme="blueprint"] .sb-item:last-child {
+  border-right: none;
+}
+
+:root[data-theme="blueprint"] .sb-item[data-link="online"] .sdot {
+  box-shadow: none;
+}
+
+:root[data-theme="blueprint"] .sb-spacer {
+  align-self: stretch;
+  border-right: 1px solid var(--line-soft);
+  background:
+    repeating-linear-gradient(90deg, #b9d9fa50 0 1px, transparent 1px 18px) bottom / 100% 5px no-repeat,
+    repeating-linear-gradient(90deg, #b9d9fa80 0 1px, transparent 1px 90px) bottom / 100% 10px no-repeat;
+}
+
+/* The tracing sheets use a light stock and a separate, darker set of inks. */
+:root[data-theme="blueprint"] :is(.modal, .palette, .ctx-menu, .toast, .recover-card) {
+  --bg: #e3eef9;
+  --bg-raised: #d3e4f4;
+  --bg-inset: #f1f7fd;
+  --bg-hover: #dae8f6;
+  --line: #53799f;
+  --line-soft: #9cb8d2;
+  --text: #132f53;
+  --text-dim: #294b70;
+  --text-faint: #365777;
+  --accent: #23517e;
+  --accent-hi: #193f65;
+  --accent-text: #244c74;
+  --accent-soft: #274e7720;
+  --accent-line: #254c77;
+  --accent-ink: #f4f8ff;
+  --up: #284f77;
+  --ok: #254d78;
+  --warn: #7c341e;
+  --err: #8d2d20;
+  color: var(--text);
+  color-scheme: light;
+  border: 1px solid #b0cee9;
+  border-radius: 1px;
+  background:
+    linear-gradient(#285c8b0d 1px, transparent 1px) 0 0 / 100% 18px,
+    linear-gradient(90deg, #285c8b0d 1px, transparent 1px) 0 0 / 18px 100%,
+    #e3eef9fa;
+  box-shadow: 0 0 0 3px #0c2b4d, var(--shadow);
+}
+
+:root[data-theme="blueprint"] .modal-scrim {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-theme="blueprint"] .modal-head {
+  position: relative;
+  padding: 19px 22px 11px;
+  border-bottom: 1px solid var(--line);
+}
+
+:root[data-theme="blueprint"] .modal-head::before,
+:root[data-theme="blueprint"] .modal-head::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  width: 25px;
+  height: 7px;
+  background: #f8fbffc9;
+  border: 1px solid #789db875;
+  pointer-events: none;
+}
+
+:root[data-theme="blueprint"] .modal-head::before {
+  left: 2px;
+  transform: rotate(-34deg);
+}
+
+:root[data-theme="blueprint"] .modal-head::after {
+  right: 2px;
+  transform: rotate(34deg);
+}
+
+:root[data-theme="blueprint"] .modal-title {
+  font-size: 31px;
+}
+
+:root[data-theme="blueprint"] .modal-body {
+  padding-top: 13px;
+}
+
+:root[data-theme="blueprint"] .modal-foot {
+  padding-block: 9px;
+}
+
+:root[data-theme="blueprint"] .settings {
+  border-top: 0;
+}
+
+:root[data-theme="blueprint"] .set-nav {
+  border-right-style: double;
+}
+
+:root[data-theme="blueprint"] .set-nav-item {
+  font-size: 15px;
+}
+
+:root[data-theme="blueprint"] .set-nav-item[aria-current="true"] {
+  box-shadow: inset 2px 0 var(--err);
+}
+
+:root[data-theme="blueprint"] .set-row {
+  border-bottom-style: dashed;
+}
+
+:root[data-theme="blueprint"] :is(.set-label > :first-child, .theme-name) {
+  font-family: var(--font-label);
+  font-size: 15px;
+}
+
+:root[data-theme="blueprint"] .theme-pick {
+  border: 1px solid var(--line-soft);
+  background: #eef5fb;
+}
+
+:root[data-theme="blueprint"] .theme-pick[aria-pressed="true"] {
+  border-color: var(--err);
+  box-shadow: inset 0 -2px var(--err);
+}
+
+:root[data-theme="blueprint"] .theme-pick[aria-pressed="true"] .theme-name::after {
+  color: var(--err);
+}
+
+:root[data-theme="blueprint"] .theme-shot {
+  transition: none;
+}
+
+:root[data-theme="blueprint"] .theme-pick:hover .theme-shot {
+  transform: none;
+  box-shadow: none;
+}
+
+:root[data-theme="blueprint"] .theme-pick[aria-pressed="true"] .theme-shot {
+  box-shadow: none;
+}
+
+:root[data-theme="blueprint"] .ctx-menu {
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 22px);
+  overflow-y: auto;
+}
+
+:root[data-theme="blueprint"] .ctx-label {
+  white-space: nowrap;
+}
+
+:root[data-theme="blueprint"] .ctx-item.active,
+:root[data-theme="blueprint"] .palette-item[aria-selected="true"] {
+  box-shadow: inset 2px 0 var(--err);
+}
+
+:root[data-theme="blueprint"] .ctx-sep {
+  height: 0;
+  border-bottom: 1px dashed var(--line);
+  background: none;
+}
+
+:root[data-theme="blueprint"] :is(.palette-input input, .palette-label) {
+  min-width: 0;
+}
+
+:root[data-theme="blueprint"] .toast {
+  border-left: 3px solid var(--accent);
+}
+
+:root[data-theme="blueprint"] .toast-error {
+  border-left-color: var(--err);
+}
+
+:root[data-theme="blueprint"] .toast-title {
+  font-family: var(--font-label);
+  font-weight: 400;
+  font-size: 16px;
+}
+
+:root[data-theme="blueprint"] .empty > div {
+  max-width: 100%;
+  padding: 18px min(4vw, 38px);
+  border: 1px solid var(--line);
+  outline: 1px solid #aacff44d;
+  outline-offset: 4px;
+  background: color-mix(in srgb, var(--bg-inset) 85%, transparent);
+}
+
+:root[data-theme="blueprint"] .empty:has(.empty-title.sm) > div {
+  padding-block: 6px;
+}
+
+:root[data-theme="blueprint"] .empty-title {
+  font-size: clamp(32px, 5vw, 52px);
+}
+
+:root[data-theme="blueprint"] .empty-title.sm {
+  font-size: 34px;
+}
+
+:root[data-theme="blueprint"] .empty-sub {
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme="blueprint"] .empty-title.sm + .empty-sub {
+  margin-bottom: 5px;
+}
+
+:root[data-theme="blueprint"] :is(.btn, .chip) {
+  font-size: 14px;
+}
+
+:root[data-theme="blueprint"] .btn.primary {
+  border-color: var(--accent-line);
+  box-shadow: none;
+}
+
+:root[data-theme="blueprint"] .btn:disabled {
+  opacity: 1;
+  color: var(--text-dim);
+  background: var(--bg-raised);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+:root[data-theme="blueprint"] :is(.btn, .chip, .icon-btn):hover:not(:disabled) {
+  border-color: currentColor;
+}
+
+:root[data-theme="blueprint"] .toggle-track {
+  border-radius: 1px;
+}
+
+:root[data-theme="blueprint"] .toggle-thumb {
+  border-radius: 0;
+}
+
+:root[data-theme="blueprint"] .select {
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-dim) 52%),
+    linear-gradient(135deg, var(--text-dim) 48%, transparent 50%);
+  background-position: right 11px center, right 7px center;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+
+:root[data-theme="blueprint"] :focus-visible,
+:root[data-theme="blueprint"] .check input:focus-visible + span,
+:root[data-theme="blueprint"] .toggle input:focus-visible + .toggle-track {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+:root[data-theme="blueprint"] :is(.table, .filter, .tab, .th, .ctx-item, .sb-btn, .set-nav-item):focus-visible {
+  outline-offset: -3px;
+}
+
+:root[data-theme="blueprint"] .tb-search:has(input:focus-visible),
+:root[data-theme="blueprint"] .palette-input:has(input:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+:root[data-theme="blueprint"] :is(.tb-search, .palette-input) input:focus-visible {
+  outline: none;
+}
+
+:root[data-theme="blueprint"] ::-webkit-scrollbar-thumb {
+  border-radius: 0;
+}
+
+/* Compact drawing still keeps both transfer rates and all detail columns. */
+@container main (max-width: 780px) {
+  :root[data-theme="blueprint"] .toolbar {
+    gap: 7px;
+    padding-inline: 12px;
+  }
+
+  :root[data-theme="blueprint"] .tab {
+    padding-inline: 7px;
+  }
+
+  :root[data-theme="blueprint"] .peers-table :is(.gt-head, .gt-row) {
+    grid-template-columns: minmax(116px, 1.4fr) minmax(55px, 1fr) 38px 56px repeat(4, minmax(56px, 0.7fr));
+    gap: 7px;
+    padding-inline: 12px;
+  }
+
+  :root[data-theme="blueprint"] .trackers-table :is(.gt-head, .gt-row) {
+    grid-template-columns: 87px minmax(102px, 1fr) repeat(4, minmax(42px, 66px));
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  :root[data-theme="blueprint"] .peer-has {
+    gap: 4px;
+  }
+
+  :root[data-theme="blueprint"] .peer-has .bar {
+    width: 18px;
+  }
+
+  :root[data-theme="blueprint"] .file-row:not(.add) {
+    grid-template-columns: 16px minmax(0, 1fr) 105px 65px 72px 24px;
+    gap: 9px;
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 980px) {
+  :root[data-theme="blueprint"] .sb-item {
+    padding-inline: 6px;
+  }
+
+  :root[data-theme="blueprint"] .sb-btn {
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="blueprint"] .app *,
+  :root[data-theme="blueprint"] .app *::before,
+  :root[data-theme="blueprint"] .app *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  :root[data-theme="blueprint"] :is(.detail-pane, .trow-wrap, .toast) {
+    transform: none !important;
+  }
+}

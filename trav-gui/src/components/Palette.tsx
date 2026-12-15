@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DIALOG, useChoreo } from "@/lib/motion";
+import { anyOverlay, pushOverlay } from "@/lib/overlays";
 import { Magnet, Search } from "lucide-react";
 import type { TorrentSummary } from "@/lib/types";
 import { looksLikeMagnet, pct } from "@/lib/format";
@@ -67,10 +68,16 @@ export function Palette({
       setQ("");
       setIdx(0);
       requestAnimationFrame(() => input.current?.focus());
+      return pushOverlay(input);
     } else if (opener.current) {
       const back = opener.current;
       opener.current = null;
-      if (back.isConnected) requestAnimationFrame(() => back.focus());
+      // Not when a command opened a dialog of its own (Create torrent…): that
+      // dialog has focus now, and Enter must not reopen the palette behind it.
+      // (Back into a dialog the palette was opened over is fine.)
+      requestAnimationFrame(() => {
+        if (back.isConnected && (!anyOverlay() || back.closest('[aria-modal="true"]'))) back.focus();
+      });
     }
   }, [open]);
   // Arrow keys move a choice that stays in view.

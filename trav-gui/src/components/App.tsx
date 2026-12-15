@@ -16,6 +16,7 @@ import {
   Layers,
   ListOrdered,
   Magnet,
+  Palette as PaletteIcon,
   Pause,
   Play,
   Plus,
@@ -63,7 +64,7 @@ import { FILTER_TESTS, isPausedLike, parentOf, visibleTorrents, type FilterId } 
 import { load, save } from "@/lib/storage";
 import { Sidebar, type FilterDef } from "./Sidebar";
 import { StatusBar } from "./StatusBar";
-import { LimitsDialog } from "./LimitsDialog";
+import { LimitsDialog, type LimitsTarget } from "./LimitsDialog";
 import { CreateDialog } from "./CreateDialog";
 import { Launch } from "./Launch";
 import { Swarm } from "./Swarm";
@@ -71,7 +72,7 @@ import { Mark } from "./Mark";
 import { TorrentTable, type Sort, type SortKey } from "./TorrentTable";
 import { DetailPanel, type DetailTab } from "./DetailPanel";
 import { AddDialog, type AddItem } from "./AddDialog";
-import { SettingsDialog, type UiPrefs } from "./SettingsDialog";
+import { SettingsDialog, type Section, type UiPrefs } from "./SettingsDialog";
 import { Palette, type Command } from "./Palette";
 import { ContextMenu, type MenuEntry } from "./ContextMenu";
 import { Modal, ease } from "./Modal";
@@ -134,9 +135,15 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
   const [addItems, setAddItems] = useState<AddItem[]>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<Section>("Downloads");
+  /** Open Settings: at `section` if given, else where it was last left. */
+  const openSettings = useCallback((section?: Section) => {
+    if (section) setSettingsSection(section);
+    setSettingsOpen(true);
+  }, []);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [removeReq, setRemoveReq] = useState<{ hashes: string[]; deleteFiles: boolean } | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; hash: string } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; hash: string; keyboard?: boolean } | null>(null);
   const [dropHover, setDropHover] = useState(false);
   const [version, setVersion] = useState("");
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
@@ -228,7 +235,14 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
     if (focus && !live.has(focus)) setFocus(null);
   }, [torrents, focus]);
 
-  const selectedList = useMemo(() => (selected.size ? [...selected] : focus ? [focus] : []), [selected, focus]);
+  // What the toolbar, keys and menus act on: the selection (or the focused row),
+  // but only rows on screen. A row the filter hides stays selected for when it
+  // comes back, but nothing acts on what can't be seen.
+  const visibleSet = useMemo(() => new Set(visible.map((t) => t.infoHash)), [visible]);
+  const selectedList = useMemo(
+    () => (selected.size ? [...selected] : focus ? [focus] : []).filter((h) => visibleSet.has(h)),
+    [selected, focus, visibleSet],
+  );
   const byHash = useMemo(() => new Map(torrents.map((t) => [t.infoHash, t])), [torrents]);
 
   // ── Actions ───────────────────────────────────────────────────────────────
@@ -341,7 +355,9 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
 
   const jumpTo = useCallback((hash: string) => {
     fresh.current.set(hash, Date.now());
+    // Show it: no category, no search hiding the row it lands on.
     setFilter("all");
+    setSearch("");
     setSelected(new Set([hash]));
     setFocus(hash);
     anchor.current = hash;
@@ -469,7 +485,7 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
         openTorrentPicker();
       } else if (mod && e.key === ",") {
         e.preventDefault();
-        setSettingsOpen(true);
+        openSettings();
       } else if (mod && e.shiftKey && e.key.toLowerCase() === "l") {
         e.preventDefault();
         cycleTheme();
@@ -482,7 +498,11 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
         e.preventDefault();
         searchInput.current?.focus();
       } else if (e.key === "Escape") {
+        // Escape lets go of everything: the selection, the focused row (which
+        // the keys would otherwise still act on) and the search.
         setSelected(new Set());
+        setFocus(null);
+        anchor.current = null;
         setSearch("");
       } else if (["ArrowDown", "ArrowUp", "j", "k"].includes(e.key)) {
         e.preventDefault();
@@ -510,6 +530,12 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
       } else if (e.key === "Delete" || (e.key === "Backspace" && mod)) {
         e.preventDefault();
         requestRemove(selectedList, e.shiftKey);
+      } else if (((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") && focus) {
+        // The row's menu from the keyboard, under the focused row.
+        const row = document.getElementById(`row-${focus}`)?.getBoundingClientRect();
+        if (!row) return;
+        e.preventDefault();
+        setMenu({ x: row.left + 48, y: row.bottom - 6, hash: focus, keyboard: true });
       } else if (e.key === "Enter" && focus) {
         onOpen(focus);
       } else if (/^[1-5]$/.test(e.key)) {
@@ -519,7 +545,7 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [anyModal, openTorrentPicker, cycleTheme, visible, focus, toggleRun, selectedList, requestRemove, onOpen]);
+  }, [anyModal, openTorrentPicker, openSettings, cycleTheme, visible, focus, toggleRun, selectedList, requestRemove, onOpen]);
 
   // ── Mac menu bar ──────────────────────────────────────────────────────────
   // Keep the Transfers menu in step with the selection.
@@ -542,7 +568,9 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
       case "create-torrent":
         return setCreateOpen(true);
       case "settings":
-        return setSettingsOpen(true);
+        return openSettings();
+      case "themes":
+        return openSettings("Appearance");
       case "palette":
         return setPaletteOpen((o) => !o);
       case "find":
@@ -618,12 +646,16 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
   const [createOpen, setCreateOpen] = useState(false);
 
   // ── Speed limits ──────────────────────────────────────────────────────────
-  const [limitsFor, setLimitsFor] = useState<{ hashes: string[]; name: string; download: number; upload: number } | null>(null);
+  const [limitsFor, setLimitsFor] = useState<LimitsTarget | null>(null);
   const openLimits = useCallback(
     (hashes: string[]) => {
-      const first = byHash.get(hashes[0]);
-      if (!first) return;
-      setLimitsFor({ hashes, name: first.name, download: first.downloadLimit, upload: first.uploadLimit });
+      const ts = hashes.map((h) => byHash.get(h)).filter((t): t is TorrentSummary => !!t);
+      if (!ts.length) return;
+      setLimitsFor({
+        hashes: ts.map((t) => t.infoHash),
+        name: ts[0].name,
+        limits: ts.map((t) => ({ download: t.downloadLimit, upload: t.uploadLimit })),
+      });
     },
     [byHash],
   );
@@ -665,7 +697,8 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
   );
 
   const menuItems = (hash: string): MenuEntry[] => {
-    const hashes = selected.has(hash) ? [...selected] : [hash];
+    // Only selected rows on screen, as everywhere else (never one the filter hides).
+    const hashes = selected.has(hash) ? [...selected].filter((h) => h === hash || visibleSet.has(h)) : [hash];
     const t = byHash.get(hash);
     const many = hashes.length > 1;
     const paused = hashes.every((h) => byHash.get(h) && isPausedLike(byHash.get(h)!));
@@ -717,13 +750,14 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
       { id: "create", label: "Create torrent…", hint: "⌘N", icon: <FilePlus2 size={14} />, run: () => setCreateOpen(true) },
       { id: "resume-all", label: "Resume all", icon: <Play size={14} />, run: () => call("resumeAll").then(refresh).catch(fail) },
       { id: "pause-all", label: "Pause all", icon: <Pause size={14} />, run: () => call("pauseAll").then(refresh).catch(fail) },
-      { id: "settings", label: "Settings", hint: "⌘,", icon: <Settings2 size={14} />, run: () => setSettingsOpen(true) },
+      { id: "settings", label: "Settings", hint: "⌘,", icon: <Settings2 size={14} />, run: () => openSettings() },
+      { id: "themes", label: "Themes…", icon: <PaletteIcon size={14} />, run: () => openSettings("Appearance") },
       { id: "update", label: "Check for updates…", icon: <RefreshCw size={14} />, run: () => runUpdateCheck(true) },
       { id: "theme", label: "Cycle theme", hint: "⌘⇧L", icon: <SunMoon size={14} />, run: () => cycleTheme() },
       ...THEMES.map((t) => ({ id: `theme-${t.id}`, label: `Theme: ${t.label}`, icon: <SunMoon size={14} />, run: () => setPrefs((p) => chooseTheme(p, t.id, darkNow())) })),
       ...FILTERS.map((f) => ({ id: `filter-${f.id}`, label: `Show ${f.label.toLowerCase()}`, icon: f.icon, run: () => setFilter(f.id) })),
     ],
-    [openTorrentPicker, openMagnet, refresh, fail, cycleTheme, runUpdateCheck],
+    [openTorrentPicker, openMagnet, openSettings, refresh, fail, cycleTheme, runUpdateCheck],
   );
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -747,6 +781,9 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
               <button className="btn" onClick={openMagnet}>
                 <Magnet size={14} /> Paste magnet <kbd>⌘V</kbd>
               </button>
+              <button className="btn ghost" onClick={() => setCreateOpen(true)}>
+                <FilePlus2 size={14} /> Create torrent <kbd>⌘N</kbd>
+              </button>
             </div>
           </>
         ) : (
@@ -762,6 +799,18 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
               )}
               .
             </p>
+            <div className="empty-actions">
+              {search && (
+                <button className="btn" onClick={() => setSearch("")}>
+                  <X size={14} /> Clear search
+                </button>
+              )}
+              {activeFilter.id !== "all" && (
+                <button className="btn ghost" onClick={() => setFilter("all")}>
+                  <Layers size={14} /> Show all
+                </button>
+              )}
+            </div>
           </>
         )}
       </motion.div>
@@ -777,8 +826,8 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
         onFilter={setFilter}
         stats={stats}
         history={history}
-        onSettings={() => setSettingsOpen(true)}
-        onTheme={(e) => cycleTheme(e)}
+        onSettings={() => openSettings()}
+        onTheme={() => openSettings("Appearance")}
         onPalette={() => setPaletteOpen(true)}
         mac
         version={version}
@@ -878,13 +927,15 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
               reannounce: (hash) => act("reannounce", [hash]).then((ok) => ok && toast("Reannouncing")),
               move: moveData,
               limits: (hash) => openLimits([hash]),
+              resume: (hash) => void act("resume", [hash]),
+              recheck: (hash) => void act("recheck", [hash]).then((ok) => ok && toast("Checking the data on disk")),
               toast,
             }}
           />
         </div>
       </main>
 
-      <StatusBar stats={stats} link={link} onLimits={() => setSettingsOpen(true)} onAltSpeed={setAltSpeed} />
+      <StatusBar stats={stats} link={link} onLimits={() => openSettings("Bandwidth")} onAltSpeed={setAltSpeed} />
 
       <CreateDialog
         open={createOpen}
@@ -904,14 +955,16 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
       <LimitsDialog
         target={limitsFor}
         onClose={() => setLimitsFor(null)}
-        onSave={(hashes, download, upload) => {
+        onSave={(changes) => {
           setLimitsFor(null);
-          call("setLimits", { hashes, download, upload })
+          const any = changes.some((c) => c.download || c.upload);
+          Promise.all(changes.map((c) => call("setLimits", c)))
             .then(() => {
               refresh();
-              toast(download || upload ? "Speed limits set" : "Speed limits removed", { tone: "ok" });
+              toast(any ? "Speed limits set" : "Speed limits removed", { tone: "ok" });
             })
-            .catch(fail);
+            .catch(fail)
+            .finally(refresh);
         }}
       />
 
@@ -935,10 +988,12 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
           setAddOpen(false);
           setAddItems([]);
         }}
-        onConsume={(n) =>
+        onConsume={(done) =>
           setAddItems((xs) => {
-            const rest = xs.slice(n);
-            if (!rest.length) setAddOpen(false);
+            const rest = xs.filter((x) => !done.includes(x));
+            // Close only when this finished the queue: an add that completes
+            // after the dialog moved on to something else leaves that alone.
+            if (rest.length < xs.length && !rest.length) setAddOpen(false);
             return rest;
           })
         }
@@ -965,6 +1020,8 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
         onError={(m) => toast("Settings", { body: m, tone: "error" })}
         version={version}
         onCheckUpdates={() => runUpdateCheck(true)}
+        section={settingsSection}
+        onSection={setSettingsSection}
       />
 
       <UpdateDialog
@@ -1034,7 +1091,7 @@ export default function App({ skipLaunch = false }: { skipLaunch?: boolean }) {
         )}
       </Modal>
 
-      {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems(menu.hash)} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} keyboard={menu.keyboard} items={menuItems(menu.hash)} onClose={() => setMenu(null)} />}
 
       {boot === "launch" || boot === "reveal" ? (
         <Launch onReveal={() => setBoot("reveal")} onGone={() => setTimeout(() => setBoot("done"), 900)} />

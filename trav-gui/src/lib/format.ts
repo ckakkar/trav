@@ -65,7 +65,8 @@ export function parseRate(input: string): number {
   return Math.round(parseFloat(m[1]) * mult);
 }
 
+/** A magnet link with an info-hash (v1 btih or v2 btmh), or a bare 40-hex info-hash. */
 export function looksLikeMagnet(s: string): boolean {
   const t = s.trim();
-  return /^magnet:\?/i.test(t) || /^[a-f0-9]{40}$/i.test(t);
+  return /^magnet:\?(?:\S*?&)?xt=urn:bt(?:ih|mh):[a-z0-9]{32,}/i.test(t) || /^[a-f0-9]{40}$/i.test(t);
 }

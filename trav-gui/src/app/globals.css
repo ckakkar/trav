@@ -51,7 +51,7 @@
   --line-soft: #141c2b;
   --text: #e3eaf4;
   --text-dim: #8796ac;
-  --text-faint: #56637a;
+  --text-faint: #7885a0;
   --accent: #56c7ff;
   --accent-hi: #c9eeff;
   --accent-text: #56c7ff;
@@ -99,7 +99,7 @@
   --line-soft: #e3e4ee;
   --text: #1d2873;
   --text-dim: #4b5594;
-  --text-faint: #7a82b3;
+  --text-faint: #5f6797;
   --accent: #ff3d8a;
   --accent-hi: #ff8fbd;
   --accent-text: #d0126a;
@@ -109,6 +109,7 @@
   --up: #2f5bea;
   --ok: #00a35a;
   --warn: #e39500;
+  --warn-text: #946000;
   --err: #e3262f;
   --scrim: #1d28732e;
   --shadow: 8px 8px 0 var(--accent);
@@ -142,7 +143,7 @@
   --line-soft: #0c2616;
   --text: #45cf6c;
   --text-dim: #2d9a52;
-  --text-faint: #1e6c3a;
+  --text-faint: #2e9453;
   --accent: #6af59a;
   --accent-hi: #b6ffd0;
   --accent-text: #6af59a;
@@ -1360,6 +1361,12 @@ body[data-resizing] .main {
   color: var(--text-dim);
   white-space: nowrap;
 }
+/* A number too big for its column ends in an ellipsis, not on top of the next. */
+.trow :is(.c-size, .c-down, .c-up, .c-eta, .c-peers, .c-ratio, .c-added) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .trow .c-down {
   color: var(--accent-text);
   white-space: nowrap;
@@ -1636,7 +1643,8 @@ body[data-resizing] .main {
   animation: pulse 1.2s var(--ease) infinite;
 }
 .trow[data-tone="warn"] .slabel {
-  color: var(--warn);
+  /* --warn is tuned for bars and dots; small text may need a deeper shade. */
+  color: var(--warn-text, var(--warn));
 }
 .trow[data-tone="err"] .sdot {
   background: var(--err);
@@ -1730,7 +1738,12 @@ body[data-resizing] .main {
 }
 .empty-actions {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
+}
+.empty-sub + .empty-actions:empty {
+  display: none;
 }
 
 /* ── Detail panel ──────────────────────────────────────────────────────────── */
@@ -1846,6 +1859,48 @@ body[data-resizing] .main {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+/* A torrent stopped by an error: the reason and what to do, above the stats. */
+.ov-error {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--err) 55%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--err) 9%, transparent);
+}
+.ov-error-icon {
+  color: var(--err);
+}
+.ov-error-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+.ov-error-text strong {
+  font-weight: 600;
+}
+.ov-error-text span {
+  overflow-wrap: anywhere;
+  color: var(--text-dim);
+}
+.ov-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+@media (max-width: 1100px) {
+  .ov-error {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ov-error-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
 }
 .ov-head {
   display: flex;
@@ -2165,6 +2220,9 @@ body[data-resizing] .main {
   grid-row: 2;
   display: flex;
   align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   gap: 18px;
   padding: 0 14px;
   border-top: 1px solid var(--line);
@@ -2420,20 +2478,28 @@ body[data-resizing] .main {
   gap: 6px;
   padding-top: 14px;
 }
-.theme-picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-/* The theme picker spans the row, its themes in families. */
+/* The theme gallery spans the row: a picture of each theme, in its family. */
 .set-row-wide {
   grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.theme-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 12px;
+}
+.theme-head .btn {
+  flex: none;
+  gap: 6px;
+}
+.theme-slots {
+  margin-top: 8px;
 }
 .theme-groups {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 .theme-group-title {
   margin-bottom: 8px;
@@ -2444,60 +2510,106 @@ body[data-resizing] .main {
   letter-spacing: 0.1em;
   color: var(--text-faint);
 }
+.theme-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 10px;
+}
 .theme-pick {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 6px 8px;
+  border-radius: calc(var(--radius) + 4px);
+  color: var(--text-dim);
+  text-align: left;
+  transition: background-color 0.2s var(--ease);
+}
+.theme-pick:hover {
+  background: var(--bg-hover);
+}
+/* The picture: the window in that theme, 16:10 like the window. */
+.theme-shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 5px;
+  overflow: hidden;
+  border: 1px solid;
+  border-radius: var(--radius);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+.theme-shot img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+/* Without a picture, the theme's colours stand in: its ground and its accent. */
+.theme-shot i {
+  position: absolute;
+  left: 12%;
+  right: 40%;
+  bottom: 16%;
+  height: 5px;
+  border-radius: 3px;
+}
+.theme-pick:hover .theme-shot {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.5);
+}
+.theme-pick[aria-pressed="true"] .theme-shot {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+.theme-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.theme-pick[aria-pressed="true"] .theme-name::after {
+  content: "✓";
+  color: var(--accent-text);
+}
+.theme-note {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .theme-slot {
-  position: absolute;
-  top: -6px;
-  right: -4px;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 99px;
   background: var(--accent);
   color: var(--accent-ink);
   font-size: 9px;
+  font-weight: 500;
   line-height: 1.4;
+  text-transform: uppercase;
 }
-.theme-pick {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-dim);
-}
-.swatch {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  width: 64px;
-  height: 42px;
-  padding: 7px;
-  border: 1px solid;
-  border-radius: var(--radius);
-  transition: box-shadow 0.25s var(--ease), transform 0.25s var(--ease);
-}
-.swatch i {
-  height: 4px;
-  flex: 1;
-  border-radius: 2px;
-}
-.swatch i:last-child {
-  flex: 0.5;
-}
-.theme-pick:hover .swatch {
-  transform: translateY(-2px);
-}
-.theme-pick[aria-pressed="true"] .swatch {
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent);
-}
-.theme-pick[aria-pressed="true"] .mono {
-  color: var(--text);
+@media (prefers-reduced-motion: reduce) {
+  .theme-pick:hover .theme-shot {
+    transform: none;
+  }
 }
 
 .ctx-menu {
   position: fixed;
   z-index: 60;
   min-width: 230px;
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  outline: none;
   padding: 5px;
   background: var(--bg-raised);
   border: 1px solid var(--line);
@@ -3534,32 +3646,6 @@ body[data-resizing] .main {
   box-shadow: inset 0 1px 0 #fff, 0 1px 1px #58422530;
 }
 
-/* The swatch previews its material even while another register is active. */
-.theme-pick[data-pick="pinstripe"] .swatch {
-  border-radius: 8px;
-  background-image: repeating-linear-gradient(#fff8 0 1px, #94a4b01a 1px 2px, transparent 2px 4px);
-  box-shadow: inset 0 1px 0 #fff, 0 2px 3px #263b5126;
-}
-
-.theme-pick[data-pick="pinstripe"] .swatch i {
-  height: 8px;
-  border-radius: 99px;
-  box-shadow: inset 0 1px 1px #ffffffc0, inset 0 -1px 1px #164b7d55, 0 1px 1px #263b5133;
-}
-
-.theme-pick[data-pick="pinstripe"] .swatch i:first-child {
-  background: linear-gradient(#d3edff, #78b5e8 22%, #1c65af 45%, #0853a2 60%, #579bd6) !important;
-}
-
-:root[data-theme="pinstripe"] .theme-picks {
-  flex-wrap: wrap;
-}
-
-:root[data-theme="pinstripe"] .theme-pick[aria-pressed="true"] .swatch {
-  outline: 2px solid #1466bb;
-  outline-offset: 3px;
-}
-
 :root[data-theme="pinstripe"] .empty-title {
   font-size: 32px;
 }
@@ -4324,21 +4410,6 @@ body[data-resizing] .main {
   background: #c0c0c0;
 }
 
-.theme-pick[data-pick="bevel"] .swatch {
-  border: 0;
-  border-radius: 0;
-  box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
-}
-
-.theme-pick[data-pick="bevel"] .swatch i {
-  height: 6px;
-  border-radius: 0;
-}
-
-.theme-pick[data-pick="bevel"] .swatch i:first-child {
-  background: linear-gradient(90deg, #000080, #1084d0) !important;
-}
-
 /* ── Bitmap: a one-bit desktop ────────────────────────────────────────────── */
 /* Black, white and dither. Striped title bars, inverted selection, square
    shadows, rounded buttons with a thick ring on the default one. */
@@ -4955,25 +5026,6 @@ body[data-resizing] .main {
   background: #fff;
 }
 
-.theme-pick[data-pick="bitmap"] .swatch {
-  border-radius: 0;
-  border-color: #000 !important;
-  background-image: repeating-linear-gradient(#000 0 1px, #fff 1px 2px) !important;
-  background-size: 100% 10px !important;
-  background-repeat: no-repeat !important;
-  box-shadow: 2px 2px 0 #000;
-}
-
-.theme-pick[data-pick="bitmap"] .swatch i {
-  height: 6px;
-  border-radius: 0;
-}
-
-.theme-pick[data-pick="bitmap"] .swatch i:last-child {
-  background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px !important;
-  box-shadow: 0 0 0 1px #000;
-}
-
 /* ── Hologram: a heads-up display ─────────────────────────────────────────── */
 /* Light projected on a dark grid: notched controls, corner brackets instead of
    boxes, wide-tracked capitals, iridescent fills that shimmer, a slow scan. */
@@ -5545,29 +5597,6 @@ body[data-resizing] .main {
   border: 0;
   border-radius: 0;
   background: linear-gradient(#6ef3ff66, #ff5fd266);
-}
-
-.theme-pick[data-pick="hologram"] .swatch {
-  border-radius: 0;
-  border-color: #6ef3ff55 !important;
-  background-image:
-    linear-gradient(#6ef3ff, #6ef3ff), linear-gradient(#6ef3ff, #6ef3ff),
-    linear-gradient(#ff5fd2, #ff5fd2), linear-gradient(#ff5fd2, #ff5fd2),
-    linear-gradient(#ffffff0a 1px, transparent 1px) !important;
-  background-size: 9px 1px, 1px 9px, 9px 1px, 1px 9px, 8px 8px !important;
-  background-position: 0 0, 0 0, 100% 100%, 100% 100%, 0 0 !important;
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat !important;
-  background-origin: border-box !important;
-}
-
-.theme-pick[data-pick="hologram"] .swatch i {
-  height: 4px;
-  border-radius: 0;
-}
-
-.theme-pick[data-pick="hologram"] .swatch i:first-child {
-  background: linear-gradient(100deg, #6ef3ff, #a58bff, #ff5fd2, #ffd36e) !important;
-  box-shadow: 0 0 8px #ff5fd2aa;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6315,32 +6344,6 @@ body[data-resizing] .main {
   background: color-mix(in srgb, var(--rule) 35%, transparent);
 }
 
-/* Theme picker: each swatch previews its register's material. */
-.theme-pick[data-pick="ink"] .swatch {
-  border-radius: 11px;
-  box-shadow: inset 0 0 22px -6px #56c7ff70;
-}
-.theme-pick[data-pick="ink"] .swatch i {
-  border-radius: 9px;
-  box-shadow: 0 0 6px currentColor;
-}
-.theme-pick[data-pick="paper"] .swatch {
-  border-radius: 0;
-  border-width: 2px;
-}
-.theme-pick[data-pick="paper"] .swatch i {
-  border-radius: 0;
-}
-.theme-pick[data-pick="paper"] .swatch i:first-child {
-  box-shadow: 2px 2px 0 #1d2873;
-}
-.theme-pick[data-pick="phosphor"] .swatch {
-  border-radius: 3px;
-}
-.theme-pick[data-pick="ink"][aria-pressed="true"] .swatch {
-  box-shadow: inset 0 0 22px -6px #56c7ff70, 0 0 0 2px var(--bg), 0 0 0 3px var(--accent);
-}
-
 /* In the background, the looping decorations rest (one-off transitions still finish). */
 .app[data-inactive] .bar-fill,
 .app[data-inactive] .bar-head,
@@ -6354,8 +6357,11 @@ body[data-resizing] .main {
   *,
   *::before,
   *::after {
+    /* Once, at once: an infinite loop at 0.001ms still runs every frame. */
     animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -6405,4 +6411,26 @@ body[data-resizing] .main {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Keyboard focus on a filled control (the current filter, the current
+   Settings section) in that control's own text colour: the one colour sure to
+   show on its fill, whatever the register paints there. */
+:root :is(.filter[aria-current="true"], .set-nav-item[aria-current="true"]):focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: -4px !important;
+}
+/* The current filter's highlight is a layer over the button, hiding its own
+   ring: draw the ring on the highlight too. */
+:root .filter:focus-visible > .filter-active {
+  outline: 2px solid currentColor !important;
+  outline-offset: -4px !important;
+}
+
+/* A narrow window keeps the readings that matter in the status bar: the
+   engine, the port, free space and the speeds; DHT and peer counts give way. */
+@media (max-width: 1040px) {
+  .statusbar .sb-minor {
+    display: none;
+  }
 }

@@ -76,7 +76,7 @@ In the list:
 | 1 – 5 | detail tabs |
 | / | filter the list |
 
-**Themes:** fourteen, in Settings › Interface or one after another with ⇧⌘L. The originals: Ink, Paper, Phosphor. Retro: Pinstripe, Bevel, Bitmap, Textmode, Teletext. Future: Hologram, Instrument, Swarm. Found objects: Departures, Receipt, Comic. Turn on **Match the Mac's appearance** to use one theme in Light mode and another in Dark mode; Trav switches when the Mac does.
+**Themes:** seventeen. Settings › Appearance shows a picture of each (the palette button in the sidebar, or **Themes…** in the command palette, opens it there); a click puts one on, and the arrow keys move between them. ⇧⌘L steps through them from anywhere. The originals: Ink, Paper, Phosphor. Retro: Pinstripe, Bevel, Bitmap, Textmode, Teletext, Blueprint. Future: Hologram, Instrument, Swarm, Circuit. Found objects: Departures, Receipt, Comic, E-ink. Turn on **Match the Mac's appearance** to use one theme in Light mode and another in Dark mode (choose which one you're picking above the pictures); Trav switches when the Mac does.
 
 ## Removing
 
@@ -98,7 +98,7 @@ Every change published to Trav's GitHub repository becomes a new version within 
 
 ## Settings
 
-Open them with **⌘,**. Engine settings are saved with **Save**; Interface and App settings apply at once.
+Open them with **⌘,**. Engine settings are saved with **Save**; Appearance and App settings apply at once. Clicking the speeds in the status bar opens Bandwidth.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -119,8 +119,8 @@ Open them with **⌘,**. Engine settings are saved with **Save**; Interface and 
 | Port forwarding | on | ask your router to open the listen port, by UPnP or NAT-PMP |
 | µTP & hole punching | on | also connect over UDP, and reach peers behind routers and shared addresses through a peer connected to you both (see [Speed](#speed)) |
 | Stop seeding at ratio | 0 = seed forever | e.g. `2` stops once you've uploaded twice the size; resuming a stopped torrent overrides it |
-| Theme, Match the Mac's appearance, notifications, confirm before removing | | Interface |
-| Check for updates automatically, open at login, keep the Mac awake while transferring, show speed in the menu bar | on, off, on, on | App |
+| Match the Mac's appearance, theme, CRT scanlines (Phosphor) | | Appearance |
+| Notifications, confirm before removing, check for updates automatically, open at login, keep the Mac awake while transferring, show speed in the menu bar | on, on, on, off, on, on | App |
 
 Engine settings live in `settings.json` in the [library folder](#where-things-live).
 

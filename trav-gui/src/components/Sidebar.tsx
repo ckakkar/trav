@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
-import { Settings2, SunMoon, Command as CommandIcon } from "lucide-react";
+import { Settings2, Palette, Command as CommandIcon } from "lucide-react";
 import type { GlobalStats } from "@/lib/types";
 import type { SpeedHistory } from "@/lib/engine";
 import { bytes, bytesParts } from "@/lib/format";
@@ -53,7 +53,7 @@ export function Sidebar({
   stats: GlobalStats | null;
   history: SpeedHistory;
   onSettings: () => void;
-  onTheme: (e: React.MouseEvent) => void;
+  onTheme: () => void;
   onPalette: () => void;
   mac: boolean;
   version: string;
@@ -102,8 +102,8 @@ export function Sidebar({
         <button className="icon-btn" onClick={onSettings} title="Settings (⌘,)" aria-label="Settings">
           <Settings2 size={16} />
         </button>
-        <button className="icon-btn" onClick={onTheme} title="Cycle theme (⌘⇧L)" aria-label="Cycle theme">
-          <SunMoon size={16} />
+        <button className="icon-btn" onClick={onTheme} title="Themes (⌘⇧L steps through them)" aria-label="Themes">
+          <Palette size={16} />
         </button>
         <button className="icon-btn" onClick={onPalette} title="Command palette (⌘K)" aria-label="Command palette">
           <CommandIcon size={16} />

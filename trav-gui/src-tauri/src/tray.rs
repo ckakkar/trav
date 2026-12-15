@@ -300,8 +300,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let glyph = Glyph::load();
     let (menu, mut handles) = build_menu(app, &[])?;
     let tray = TrayIconBuilder::with_id("main")
-        .icon(glyph.frame(Look::Still, 0.0))
-        .icon_as_template(true)
+        .icon_templated(glyph.frame(Look::Still, 0.0))
         .tooltip("Trav")
         .menu(&menu)
         .show_menu_on_left_click(true)
@@ -433,14 +432,13 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
             match look {
                 Look::Still if drawn_still => {}
                 Look::Still => {
-                    // The template flag goes with every image, or macOS stops tinting it.
-                    let _ =
-                        tray.set_icon_with_as_template(Some(glyph.frame(Look::Still, 0.0)), true);
+                    // Every frame goes in as a template image, or macOS stops tinting it.
+                    let _ = tray.set_icon_templated(Some(glyph.frame(Look::Still, 0.0)));
                     drawn_still = true;
                 }
                 _ => {
                     let t = start.elapsed().as_secs_f64();
-                    let _ = tray.set_icon_with_as_template(Some(glyph.frame(look, t)), true);
+                    let _ = tray.set_icon_templated(Some(glyph.frame(look, t)));
                     drawn_still = false;
                 }
             }

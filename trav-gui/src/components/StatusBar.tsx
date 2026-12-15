@@ -31,8 +31,8 @@ export function StatusBar({
             port {stats.listenPort}
             <span className={stats.connectable ? "ok-text" : "faint"}>{stats.connectable ? " ● open" : " ○"}</span>
           </span>
-          <span className="sb-item">dht {stats.dhtNodes}</span>
-          <span className="sb-item">peers {stats.connectedPeers}</span>
+          <span className="sb-item sb-minor">dht {stats.dhtNodes}</span>
+          <span className="sb-item sb-minor">peers {stats.connectedPeers}</span>
           {stats.freeSpace != null && <span className="sb-item">free {bytes(stats.freeSpace)}</span>}
           <span className="sb-spacer" />
           <button
@@ -45,11 +45,11 @@ export function StatusBar({
           >
             <Turtle size={13} />
           </button>
-          <button className="sb-item sb-btn" onClick={onLimits} title="Bandwidth limits">
+          <button className="sb-item sb-btn" onClick={onLimits} title="Bandwidth limits" aria-label="Download speed: bandwidth limits">
             <span className="accent-text">↓</span> <Tween value={stats.downloadRate} format={rate} />
             {stats.downloadLimit > 0 && <span className="faint"> / {rate(stats.downloadLimit)}</span>}
           </button>
-          <button className="sb-item sb-btn" onClick={onLimits} title="Bandwidth limits">
+          <button className="sb-item sb-btn" onClick={onLimits} title="Bandwidth limits" aria-label="Upload speed: bandwidth limits">
             <span className="up-text">↑</span> <Tween value={stats.uploadRate} format={rate} />
             {stats.uploadLimit > 0 && (
               <span className="faint" title={stats.uploadAuto ? "Automatic limit: keeps uploads from slowing downloads" : undefined}>

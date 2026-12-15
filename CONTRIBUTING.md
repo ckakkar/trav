@@ -2,7 +2,7 @@
 
 ## Setup
 
-- macOS with the Xcode Command Line Tools, Rust 1.90+ (`rustup`), Node 24 LTS.
+- macOS with the Xcode Command Line Tools, Rust 1.95+ (`rustup`), Node 24 LTS.
 
 ```bash
 make            # list every task

@@ -570,6 +570,14 @@
   color: #ffffff;
 }
 
+/* The big VT face is wide: smaller in a narrow window, so the speeds fit. */
+@media (max-width: 1100px) {
+  :root[data-theme="textmode"] :is(.statusbar, .statusbar .sb-btn) {
+    gap: 12px;
+    font-size: 15px;
+  }
+}
+
 :root[data-theme="textmode"] .sdot {
   border-radius: 0;
   box-shadow: none !important;
@@ -646,20 +654,6 @@
   border: 0;
   border-radius: 0;
   background: #00aaaa;
-}
-
-.theme-pick[data-pick="textmode"] .swatch {
-  border: 3px double #55ffff !important;
-  border-radius: 0;
-}
-
-.theme-pick[data-pick="textmode"] .swatch i {
-  height: 6px;
-  border-radius: 0;
-}
-
-.theme-pick[data-pick="textmode"] .swatch i:last-child {
-  background: #00aaaa !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
