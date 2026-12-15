@@ -1,2 +1,713 @@
-/* Circuit: a circuit board, its traces lit by data. Scoped to
-   :root[data-theme="circuit"]. (Being built.) */
+/* ── Circuit: a circuit board, its traces lit by data ──────────────────────── */
+/* The window is a printed circuit board: green solder mask over a fibreglass
+   weave, copper traces running under it, gold where the copper is bare, and
+   white silkscreen lettering with part designators (each row is U01, U02…).
+   Every panel is a board with plated mounting holes. A download's bar is a
+   copper trace with current running along it; status is an SMD LED: green
+   while downloading, blue while seeding, amber while checking, red on an
+   error, dark when off. Buttons are component footprints, primary ones gold
+   pads; switches are DIP switches; the status bar is an edge connector. */
+:root[data-theme="circuit"] {
+  --font-sans: "Share Tech Mono", var(--font-geist-mono), ui-monospace, monospace;
+  --font-code: "Share Tech Mono", var(--font-geist-mono), ui-monospace, monospace;
+  --font-data: "Share Tech Mono", var(--font-geist-mono), ui-monospace, monospace;
+  --font-label: "Share Tech Mono", var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: "Share Tech Mono", var(--font-geist-mono), ui-monospace, monospace;
+  --display-weight: 400;
+  --display-tracking: 0.02em;
+  --display-stretch: 100%;
+  --data-size: 12.5px;
+  --label-size: 11px;
+  --label-weight: 400;
+  --label-case: uppercase;
+  --label-tracking: 0.12em;
+  --radius: 3px;
+  --radius-lg: 6px;
+  --bar-h: 6px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --canvas: #072a17;
+  --bg: #0b3d23;
+  --bg-raised: #0e4529;
+  --bg-inset: #08301b;
+  --bg-hover: #11502f;
+  --line: #2f8a52;
+  --line-soft: #1a5a36;
+  --text: #f2f5ef;
+  --text-dim: #b9cdbf;
+  --text-faint: #a6c4b0;
+  --accent: #e8b04a;
+  --accent-hi: #ffd27a;
+  --accent-text: #f0c060;
+  --accent-soft: #e8b04a1f;
+  --accent-line: #e8b04a73;
+  --accent-ink: #1a1206;
+  --up: #6fd3ff;
+  --ok: #5dff8a;
+  --warn: #ffb000;
+  --err: #ff8a7a;
+  --scrim: #031a0dcc;
+  --shadow: 0 22px 50px -18px #000000d9, 0 0 0 1px #00000040;
+  --graph: glow;
+  --map-have: #e8b04a;
+  --map-flight: #ffb000;
+  --map-empty: #0e4a2b;
+  --map-flash: #fff3c4;
+  /* Materials. */
+  --cb-mask: #0b3d23;
+  --cb-silk: #f2f5ef;
+  --cb-gold: linear-gradient(180deg, #ffe0a0, #e8b04a 45%, #b98222);
+  --cb-copper: linear-gradient(180deg, #f6c98a, #d08a3e 50%, #a8662a);
+  --cb-trace: #2f8a52;
+  /* The fibreglass weave, faint through the mask. */
+  --cb-weave: repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #0000001a 0 1px, transparent 1px 4px);
+  /* Plated mounting holes in a board's four corners. */
+  --cb-hole: radial-gradient(circle, #03160b 0 2.6px, #e8b04a 3.2px 5px, #9c6d1c 5.4px, transparent 6px);
+  --cb-holes: var(--cb-hole) 4px 4px / 14px 14px no-repeat, var(--cb-hole) calc(100% - 4px) 4px / 14px 14px no-repeat, var(--cb-hole) 4px calc(100% - 4px) / 14px 14px no-repeat, var(--cb-hole) calc(100% - 4px) calc(100% - 4px) / 14px 14px no-repeat;
+  color-scheme: dark;
+}
+
+:root[data-theme="circuit"] body {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── The board ────────────────────────────────────────────────────────────── */
+:root[data-theme="circuit"] .app {
+  background: var(--cb-weave), radial-gradient(120% 90% at 30% 0%, #0f4a2b, #0a3720 70%), var(--cb-mask);
+}
+
+:root[data-theme="circuit"] :is(.sidebar, .main, .statusbar) {
+  background-color: transparent;
+}
+
+:root[data-theme="circuit"] :is(.detail, .list-region) {
+  background: transparent;
+}
+
+/* A bus of traces down the sidebar's edge, with a via on each. */
+:root[data-theme="circuit"] .sidebar {
+  border-right: 0;
+  background:
+    radial-gradient(circle, #e8b04a 0 1.6px, #0b3d23 2px 2.6px, transparent 3px) calc(100% - 4px) 26px / 8px 120px repeat-y,
+    radial-gradient(circle, #e8b04a 0 1.6px, #0b3d23 2px 2.6px, transparent 3px) calc(100% - 12px) 86px / 8px 120px repeat-y,
+    linear-gradient(90deg, transparent calc(100% - 15px), var(--cb-trace) calc(100% - 15px) calc(100% - 13px), transparent calc(100% - 13px) calc(100% - 7px), var(--cb-trace) calc(100% - 7px) calc(100% - 5px), transparent calc(100% - 5px)),
+    transparent;
+}
+
+:root[data-theme="circuit"] .brand {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+:root[data-theme="circuit"] .brand-mark {
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Silkscreen: the board's revision beside its name. */
+:root[data-theme="circuit"] .brand-mark::after {
+  content: " rev A";
+  margin-left: 6px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  vertical-align: middle;
+}
+
+:root[data-theme="circuit"] .brand-sub {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 10px;
+}
+
+:root[data-theme="circuit"] :is(.side-eyebrow, .th, .eyebrow, .session, .theme-group-title, .speed-unit, .filter-count) {
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* Filters: the current one is a gold pad with a lit trace into it. */
+:root[data-theme="circuit"] .filter {
+  border-radius: 2px;
+}
+
+:root[data-theme="circuit"] .filter-active {
+  border-radius: 2px;
+  background: #e8b04a1f;
+  box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px #e8b04a59;
+}
+
+:root[data-theme="circuit"] .filter[aria-current="true"] {
+  color: var(--accent-text);
+}
+
+:root[data-theme="circuit"] .filter[aria-current="true"] :is(.filter-icon, .filter-count) {
+  color: var(--accent-text);
+}
+
+:root[data-theme="circuit"] .filter:hover:not([aria-current="true"]) {
+  background: var(--bg-hover);
+}
+
+:root[data-theme="circuit"] .speedcard {
+  border-top: 1px solid var(--line-soft);
+  background: transparent;
+}
+
+:root[data-theme="circuit"] .speed-big {
+  font-family: var(--font-display);
+  font-weight: 400;
+  color: var(--ok);
+  text-shadow: 0 0 12px #5dff8a59;
+}
+
+:root[data-theme="circuit"] .speed-num.up .speed-big {
+  color: var(--up);
+  text-shadow: 0 0 12px #6fd3ff4d;
+}
+
+:root[data-theme="circuit"] .side-foot {
+  border-top: 1px solid var(--line-soft);
+}
+
+/* ── Panels: boards, holes in their corners ──────────────────────────────── */
+:root[data-theme="circuit"] :is(.main > .toolbar, .main > .list-region, .main > .panel-wrap) {
+  background: transparent;
+}
+
+:root[data-theme="circuit"] .main > .toolbar {
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 #00000040;
+}
+
+:root[data-theme="circuit"] .tb-title h1 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="circuit"] .resizer {
+  border-top: 1px solid var(--line);
+  background: repeating-linear-gradient(90deg, transparent 0 22px, #e8b04a 22px 24px, transparent 24px 26px) 0 50% / 100% 2px no-repeat;
+}
+
+:root[data-theme="circuit"] .resizer span {
+  background: var(--accent);
+}
+
+:root[data-theme="circuit"] .detail {
+  background: var(--cb-holes);
+}
+
+/* ── The list: parts on the board ─────────────────────────────────────────── */
+:root[data-theme="circuit"] .thead {
+  border-bottom: 1px solid var(--line);
+  background: #0a3a21;
+}
+
+:root[data-theme="circuit"] .trow {
+  border-bottom: 1px dashed var(--line-soft);
+}
+
+:root[data-theme="circuit"] .trow:not([data-selected]):hover {
+  background: var(--bg-hover);
+}
+
+:root[data-theme="circuit"] .tname {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+}
+
+:root[data-theme="circuit"] .tmeta {
+  color: var(--text-faint);
+}
+
+/* Each row's number is its part designator: U01, U02… */
+:root[data-theme="circuit"] .trow .c-idx::before {
+  content: "U";
+  opacity: 0.75;
+}
+
+:root[data-theme="circuit"] .trow .c-idx {
+  color: var(--text-faint);
+  letter-spacing: 0.06em;
+}
+
+:root[data-theme="circuit"] .trow-sel {
+  border-radius: 2px;
+  background: #0f5432;
+  box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 14px -4px #e8b04a80;
+}
+
+:root[data-theme="circuit"] .trow[data-focused]::before {
+  background: var(--accent);
+}
+
+/* Status: an SMD LED, lit in its colour or dark. */
+:root[data-theme="circuit"] .sdot {
+  width: 9px;
+  height: 6px;
+  border-radius: 1px;
+  background: #22382a;
+  box-shadow: inset 0 0 0 1px #00000066;
+}
+
+:root[data-theme="circuit"] .sdot::after {
+  display: none;
+}
+
+:root[data-theme="circuit"] .trow[data-tone="down"] .sdot {
+  background: #5dff8a;
+  box-shadow: 0 0 6px 1px #5dff8acc, 0 0 14px #5dff8a66;
+}
+
+:root[data-theme="circuit"] .trow[data-tone="seed"] .sdot {
+  background: #6fd3ff;
+  box-shadow: 0 0 6px 1px #6fd3ffcc, 0 0 14px #6fd3ff59;
+}
+
+:root[data-theme="circuit"] .trow[data-tone="seed-dim"] .sdot {
+  background: #3b7f9c;
+  box-shadow: 0 0 4px #6fd3ff59;
+}
+
+:root[data-theme="circuit"] .trow[data-tone="warn"] .sdot {
+  background: #ffb000;
+  box-shadow: 0 0 6px 1px #ffb000cc, 0 0 14px #ffb00066;
+}
+
+:root[data-theme="circuit"] .trow[data-tone="err"] .sdot {
+  background: #ff4a3d;
+  box-shadow: 0 0 6px 1px #ff4a3dcc, 0 0 14px #ff4a3d66;
+}
+
+:root[data-theme="circuit"] .slabel {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+
+:root[data-theme="circuit"] .trow[data-status="downloading"] .slabel {
+  color: var(--ok);
+}
+
+:root[data-theme="circuit"] .trow:is([data-tone="seed"], [data-tone="seed-dim"]) .slabel {
+  color: var(--up);
+}
+
+:root[data-theme="circuit"] .trow[data-tone="err"] .slabel {
+  color: var(--err);
+}
+
+/* Progress: a copper trace in a channel through the mask. */
+:root[data-theme="circuit"] .bar {
+  height: var(--bar-h);
+  border: 1px solid var(--cb-trace);
+  border-radius: 1px;
+  background: #072a17;
+  box-shadow: inset 0 1px 2px #00000080;
+}
+
+:root[data-theme="circuit"] .bar-fill {
+  border-radius: 0;
+  background: var(--cb-copper);
+  box-shadow: 0 0 6px #d08a3e59;
+}
+
+:root[data-theme="circuit"] .bar-head {
+  display: none;
+}
+
+/* Current along the trace while it downloads. */
+:root[data-theme="circuit"] .trow[data-status="downloading"] .bar-fill {
+  background:
+    linear-gradient(90deg, transparent 0 35%, #fff7d980 48%, #ffffffd9 50%, #fff7d980 52%, transparent 65%) 0 0 / 200% 100% no-repeat,
+    var(--cb-copper);
+  animation: circuitCurrent 1.5s linear infinite;
+}
+
+@keyframes circuitCurrent {
+  from {
+    background-position: 150% 0, 0 0;
+  }
+  to {
+    background-position: -50% 0, 0 0;
+  }
+}
+
+/* Finished: plated gold. */
+:root[data-theme="circuit"] .trow:is([data-tone="seed"], [data-tone="seed-dim"]) .bar-fill {
+  background: var(--cb-gold);
+  box-shadow: 0 0 6px #e8b04a4d;
+  animation: none;
+}
+
+:root[data-theme="circuit"] .trow[data-tone="idle"] .bar-fill {
+  background: linear-gradient(180deg, #9a7650, #6f5236);
+  box-shadow: none;
+}
+
+/* Checking: a row of vias, read one by one. */
+:root[data-theme="circuit"] .trow:is([data-tone="warn"], [data-status="checking"]) .bar-fill {
+  background: radial-gradient(circle, #ffb000 0 1.6px, transparent 2.2px) 0 50% / 6px 100% repeat-x;
+  box-shadow: none;
+}
+
+:root[data-theme="circuit"] .trow[data-tone="err"] .bar {
+  border-color: #ff4a3d99;
+}
+
+:root[data-theme="circuit"] .trow[data-tone="err"] .bar-fill {
+  background: linear-gradient(180deg, #d06a5a, #9c3a30);
+  box-shadow: none;
+}
+
+/* The window in the background: the current stops. */
+:root[data-theme="circuit"] .app[data-inactive] .bar-fill {
+  animation-play-state: paused;
+}
+
+/* ── Controls: footprints, pads and DIP switches ─────────────────────────── */
+:root[data-theme="circuit"] :is(.btn, .chip) {
+  border: 1px solid #f2f5ef80;
+  border-radius: 2px;
+  background: #0a3720;
+  box-shadow: none;
+  color: var(--text);
+  font-family: var(--font-sans);
+  letter-spacing: 0.04em;
+}
+
+:root[data-theme="circuit"] :is(.btn, .chip):hover {
+  border-color: var(--text);
+  background: var(--bg-hover);
+}
+
+:root[data-theme="circuit"] :is(.btn, .chip):active {
+  transform: translateY(1px);
+}
+
+:root[data-theme="circuit"] .chip:is([aria-checked="true"], [aria-pressed="true"]) {
+  border-color: var(--accent);
+  background: #e8b04a26;
+  color: var(--accent-text);
+}
+
+/* Primary: a bare gold pad. */
+:root[data-theme="circuit"] .btn.primary {
+  border-color: #9c6d1c;
+  background: var(--cb-gold);
+  color: var(--accent-ink);
+  box-shadow: 0 0 12px -2px #e8b04a66;
+}
+
+:root[data-theme="circuit"] .btn.primary:hover {
+  border-color: #ffd27a;
+  background: linear-gradient(180deg, #fff0c4, #f0c060 45%, #c8902a);
+}
+
+:root[data-theme="circuit"] .btn.primary:disabled {
+  border-color: var(--line);
+  background: #0a3720;
+  color: var(--text-faint);
+  box-shadow: none;
+}
+
+:root[data-theme="circuit"] .btn.ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+:root[data-theme="circuit"] .btn.ghost:hover {
+  border-color: #f2f5ef80;
+}
+
+:root[data-theme="circuit"] .btn.danger {
+  border-color: #ff4a3d;
+  color: var(--err);
+}
+
+:root[data-theme="circuit"] .icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--accent-text);
+}
+
+:root[data-theme="circuit"] :is(.input, .tb-search, .select) {
+  border: 1px solid #f2f5ef66;
+  border-radius: 2px;
+  background: #072a17;
+  box-shadow: inset 0 1px 3px #00000080;
+  color: var(--text);
+}
+
+:root[data-theme="circuit"] :is(.input:focus, .tb-search:focus-within, .select:focus) {
+  border-color: var(--accent);
+  box-shadow: inset 0 1px 3px #00000080, 0 0 0 1px var(--accent-line);
+}
+
+:root[data-theme="circuit"] .check span {
+  border: 1px solid #f2f5ef99;
+  border-radius: 1px;
+  background: #072a17;
+}
+
+:root[data-theme="circuit"] .check input:checked + span {
+  border-color: var(--accent);
+  background: var(--cb-gold);
+  color: var(--accent-ink);
+}
+
+/* A DIP switch: a blue body, a white slider. */
+:root[data-theme="circuit"] .toggle-track {
+  border: 1px solid #0d2a66;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #2a55b8, #1b3d8f);
+  box-shadow: inset 0 1px 0 #ffffff26;
+}
+
+:root[data-theme="circuit"] .toggle-thumb {
+  border-radius: 1px;
+  background: linear-gradient(180deg, #ffffff, #d6dbe0);
+  box-shadow: 0 1px 1px #00000080;
+}
+
+:root[data-theme="circuit"] .toggle input:checked + .toggle-track {
+  background: linear-gradient(180deg, #2a55b8, #1b3d8f);
+  box-shadow: inset 0 1px 0 #ffffff26, 0 0 0 1px var(--accent-line);
+}
+
+:root[data-theme="circuit"] .pill {
+  border: 1px solid #f2f5ef80;
+  border-radius: 1px;
+  background: transparent;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+:root[data-theme="circuit"] .pill.tone-down {
+  border-color: #5dff8a99;
+  color: var(--ok);
+}
+
+:root[data-theme="circuit"] .pill.tone-err {
+  border-color: #ff4a3d99;
+  color: var(--err);
+}
+
+/* ── Detail ───────────────────────────────────────────────────────────────── */
+:root[data-theme="circuit"] .tabs {
+  border-bottom: 1px solid var(--line);
+}
+
+:root[data-theme="circuit"] .tab {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 11px;
+}
+
+:root[data-theme="circuit"] .tab[aria-selected="true"] {
+  color: var(--accent-text);
+}
+
+:root[data-theme="circuit"] .tab-underline {
+  height: 2px;
+  border-radius: 0;
+  background: var(--accent);
+  box-shadow: 0 0 8px #e8b04a99;
+}
+
+:root[data-theme="circuit"] .ov-name {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+:root[data-theme="circuit"] .ov-pct {
+  font-family: var(--font-display);
+  color: var(--accent-text);
+  text-shadow: 0 0 18px #e8b04a59;
+}
+
+:root[data-theme="circuit"] :is(.stats, .piecemap, .speed-graph) {
+  border-color: var(--line);
+  border-radius: 2px;
+  background: #0a3720;
+}
+
+:root[data-theme="circuit"] .stat {
+  border-color: var(--line-soft);
+}
+
+:root[data-theme="circuit"] .ov-error {
+  border-color: #ff4a3d99;
+  border-radius: 2px;
+  background: #ff4a3d14;
+}
+
+/* ── Dialogs, menus, the palette: daughterboards ─────────────────────────── */
+:root[data-theme="circuit"] .modal-scrim {
+  background: var(--scrim);
+  backdrop-filter: blur(2px);
+}
+
+:root[data-theme="circuit"] :is(.modal, .palette, .recover-card) {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--cb-holes), var(--cb-weave), #0d4428;
+  box-shadow: var(--shadow), inset 0 0 0 4px #0b3d23, inset 0 0 0 5px #2f8a5266;
+}
+
+:root[data-theme="circuit"] :is(.ctx-menu, .toast) {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--cb-weave), #0d4428;
+  box-shadow: var(--shadow);
+}
+
+:root[data-theme="circuit"] :is(.modal, .palette, .ctx-menu, .recover-card)::before,
+:root[data-theme="circuit"] :is(.modal, .palette, .ctx-menu, .recover-card)::after {
+  display: none;
+}
+
+:root[data-theme="circuit"] :is(.modal-head, .modal-foot) {
+  border-color: var(--line-soft);
+  background: transparent;
+}
+
+:root[data-theme="circuit"] .modal-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="circuit"] .set-nav {
+  border-right: 1px solid var(--line-soft);
+}
+
+:root[data-theme="circuit"] :is(.set-nav-item, .palette-item, .ctx-item) {
+  border-radius: 2px;
+}
+
+:root[data-theme="circuit"] :is(.set-nav-item[aria-current="true"], .palette-item[aria-selected="true"], .ctx-item.active) {
+  background: #e8b04a1f;
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: var(--accent-text);
+}
+
+:root[data-theme="circuit"] :is(.set-nav-item[aria-current="true"], .palette-item[aria-selected="true"], .ctx-item.active) :is(.ctx-icon, svg) {
+  color: var(--accent-text);
+}
+
+:root[data-theme="circuit"] .ctx-sep {
+  background: var(--line-soft);
+}
+
+:root[data-theme="circuit"] .palette-input {
+  border-bottom: 1px solid var(--line);
+}
+
+:root[data-theme="circuit"] .toast-dot {
+  border-radius: 1px;
+  background: var(--ok);
+  box-shadow: 0 0 6px var(--ok);
+}
+
+:root[data-theme="circuit"] .toast-life {
+  background: var(--cb-copper);
+}
+
+:root[data-theme="circuit"] .theme-shot {
+  border-radius: 2px;
+}
+
+/* ── Status bar: the edge connector ───────────────────────────────────────── */
+:root[data-theme="circuit"] .statusbar {
+  border-top: 1px solid var(--line);
+  background:
+    repeating-linear-gradient(90deg, #e8b04a 0 9px, transparent 9px 13px) 0 100% / 100% 3px no-repeat,
+    #0a3720;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10.5px;
+}
+
+:root[data-theme="circuit"] .statusbar .sb-btn:hover {
+  background: var(--bg-hover);
+}
+
+:root[data-theme="circuit"] .sb-item .sdot {
+  width: 7px;
+  height: 5px;
+}
+
+:root[data-theme="circuit"] .sb-item[data-link="online"] .sdot {
+  background: #5dff8a;
+  box-shadow: 0 0 6px #5dff8acc;
+}
+
+:root[data-theme="circuit"] .sb-turtle[data-on] {
+  color: var(--accent-text);
+}
+
+/* ── Empty states, launch, drop ───────────────────────────────────────────── */
+:root[data-theme="circuit"] .empty-title {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+:root[data-theme="circuit"] .empty-mark {
+  color: var(--accent);
+  filter: drop-shadow(0 0 14px #e8b04a66);
+}
+
+:root[data-theme="circuit"] .launch {
+  background: var(--cb-weave), var(--cb-mask);
+}
+
+:root[data-theme="circuit"] .launch-mark {
+  color: var(--accent);
+}
+
+:root[data-theme="circuit"] .launch-word {
+  font-family: var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="circuit"] .dropzone-inner {
+  border: 2px dashed var(--accent);
+  border-radius: 6px;
+  background: #0b3d23e6;
+}
+
+/* ── Focus, selection, scrollbars ─────────────────────────────────────────── */
+:root[data-theme="circuit"] :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:root[data-theme="circuit"] :is(.table, .tab, .filter, .set-nav-item, .palette-item, .ctx-item, .th):focus-visible {
+  outline-offset: -3px;
+}
+
+:root[data-theme="circuit"] ::selection {
+  background: #e8b04a66;
+  color: var(--text);
+}
+
+:root[data-theme="circuit"] ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #2f8a52 padding-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="circuit"] .trow[data-status="downloading"] .bar-fill {
+    animation: none !important;
+    background: var(--cb-copper);
+  }
+}
