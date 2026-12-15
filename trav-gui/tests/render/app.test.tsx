@@ -60,6 +60,8 @@ const PREVIEW: TorrentPreview = {
 
 /** Every error the window reports (render crashes go through `ui_error`). */
 let reported: string[] = [];
+/** Every engine call that changes something, in order. */
+let changes: { method: string; params: unknown }[] = [];
 
 function mockEngine(torrents: TorrentSummary[], opens: string[] = []) {
   let pending = [...opens];
@@ -68,6 +70,7 @@ function mockEngine(torrents: TorrentSummary[], opens: string[] = []) {
     const a = (args ?? {}) as { method?: string; params?: { hash?: string }; kind?: string; message?: string };
     switch (cmd) {
       case "rpc":
+        if (a.method && !["snapshot", "details", "inspect", "getSettings"].includes(a.method)) changes.push({ method: a.method, params: a.params });
         switch (a.method) {
           case "snapshot":
             return snapshot(torrents);
@@ -123,6 +126,7 @@ let host: HTMLElement;
 
 beforeEach(() => {
   reported = [];
+  changes = [];
   host = document.createElement("div");
   document.body.append(host);
 });
@@ -293,6 +297,90 @@ describe("the theme gallery", () => {
     await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: ",", metaKey: true })));
     await settle();
     expect(host.querySelector('.set-nav-item[aria-current="true"]')?.textContent).toBe("Network");
+    expectHealthy();
+  });
+});
+
+/** Type into a React-controlled input. */
+async function type(el: Element | null, text: string) {
+  expect(el, "input to type into").toBeTruthy();
+  const input = el as HTMLInputElement;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, text);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+const key = (k: string, init: KeyboardEventInit = {}) => act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...init })));
+const rowOf = (name: string) => [...host.querySelectorAll(".trow")].find((r) => r.textContent?.includes(name));
+
+describe("found in QA", () => {
+  it("does nothing to a selected torrent the filter hides, or after Escape lets go", async () => {
+    mockEngine(LIBRARY);
+    localStorage.setItem("trav.ui.prefs", JSON.stringify({ theme: "ink", confirmRemove: false }));
+    await mount("ink");
+    localStorage.setItem("trav.ui.prefs", JSON.stringify({ theme: "ink", confirmRemove: false }));
+    await click(rowOf("ubuntu"));
+    await settle();
+    expect(host.querySelector('.tb-sel [aria-label="Remove"]'), "Remove in the toolbar").not.toBeNull();
+    await type(host.querySelector(".tb-search input"), "no-such-torrent");
+    await settle(500);
+    expect(host.querySelector('.tb-sel [aria-label="Remove"]'), "Remove for a hidden row").toBeNull();
+    (document.activeElement as HTMLElement | null)?.blur();
+    await key("Delete");
+    await settle();
+    // Escape lets go of the selection and the focused row: Delete has nothing to act on.
+    await type(host.querySelector(".tb-search input"), "");
+    await click(rowOf("ubuntu"));
+    await key("Escape");
+    await key("Delete");
+    await settle();
+    expect(changes.filter((c) => c.method === "remove")).toEqual([]);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expectHealthy();
+  });
+
+  it("closes only the palette when Escape is pressed over Settings", async () => {
+    mockEngine(LIBRARY);
+    await mount("ink");
+    await click(host.querySelector('[aria-label="Settings"]'));
+    await settle();
+    // As from View › Command Palette… in the menu bar, over Settings.
+    await click(host.querySelector('.sidebar [aria-label="Command palette"]'));
+    await settle();
+    expect(host.querySelector(".palette")).not.toBeNull();
+    await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await settle(400);
+    expect(host.querySelector(".palette"), "the palette").toBeNull();
+    expect(host.querySelector('[aria-label="Settings"][role="dialog"]'), "Settings underneath").not.toBeNull();
+    expectHealthy();
+  });
+
+  it("keeps each torrent's own upload limit when only the download limit is set for several", async () => {
+    const two = [
+      { ...LIBRARY[0], uploadLimit: 200 * 1024, downloadLimit: 0 },
+      { ...LIBRARY[2], uploadLimit: 2000 * 1024, downloadLimit: 0 },
+    ];
+    mockEngine(two);
+    await mount("ink");
+    await click(rowOf("ubuntu"));
+    await act(async () => {
+      for (const type of ["mousedown", "click"]) rowOf("Blender")!.dispatchEvent(new MouseEvent(type, { bubbles: true, metaKey: true, button: 0 }));
+    });
+    await settle();
+    await act(async () => rowOf("Blender")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 200, clientY: 200 })));
+    await settle();
+    await click([...document.querySelectorAll(".ctx-item")].find((b) => b.textContent?.includes("Speed limits")));
+    await settle();
+    const [down, up] = [...document.querySelectorAll<HTMLInputElement>(".limits-fields input")];
+    expect(up.value, "upload, mixed").toBe("");
+    expect(up.placeholder).toBe("mixed");
+    await type(down, "333");
+    await act(async () => down.form!.requestSubmit());
+    await settle();
+    const set = changes.filter((c) => c.method === "setLimits").map((c) => c.params as { hashes: string[]; download: number; upload: number });
+    expect(set).toHaveLength(2);
+    expect(set.find((c) => c.hashes.includes(two[0].infoHash))).toMatchObject({ download: 333 * 1024, upload: 200 * 1024 });
+    expect(set.find((c) => c.hashes.includes(two[1].infoHash))).toMatchObject({ download: 333 * 1024, upload: 2000 * 1024 });
     expectHealthy();
   });
 });

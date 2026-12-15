@@ -29,7 +29,7 @@
   --line-soft: #d4d0c7;
   --text: #151514;
   --text-dim: #4a4945;
-  --text-faint: #7a7870;
+  --text-faint: #66645d;
   --accent: #ff4f12;
   --accent-hi: #ff8a5c;
   --accent-text: #d63d05;
@@ -39,6 +39,7 @@
   --up: #151514;
   --ok: #1f8a4c;
   --warn: #c98200;
+  --warn-text: #875700;
   --err: #d42a1e;
   --scrim: #dcd9d299;
   --shadow: 0 1px 0 #ffffffb3 inset, 0 24px 48px -24px #2a271f66, 0 0 0 1px #b8b3a8;

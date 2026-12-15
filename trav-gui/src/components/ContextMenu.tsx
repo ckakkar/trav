@@ -14,21 +14,50 @@ export interface MenuItem {
 }
 export type MenuEntry = MenuItem | "sep";
 
-export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; items: MenuEntry[]; onClose: () => void }) {
+export function ContextMenu({
+  x,
+  y,
+  items,
+  onClose,
+  keyboard = false,
+}: {
+  x: number;
+  y: number;
+  items: MenuEntry[];
+  onClose: () => void;
+  /** Opened from the keyboard (Shift-F10, the menu key): start on the first item. */
+  keyboard?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const choreo = useChoreo(MENU);
   const [pos, setPos] = useState({ x, y });
-  const [active, setActive] = useState(-1);
   const actionable = items.map((it, i) => (it !== "sep" && !it.disabled ? i : -1)).filter((i) => i >= 0);
+  const [active, setActive] = useState(() => (keyboard ? (actionable[0] ?? -1) : -1));
 
+  // Fit the window. Measure the laid-out size, not the on-screen box: menus
+  // arrive scaled down (most registers' MENU choreography), so the box would
+  // be measured small and the settled menu would hang off the edge.
   useLayoutEffect(() => {
-    const r = ref.current?.getBoundingClientRect();
-    if (!r) return;
+    const el = ref.current;
+    if (!el) return;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const m = 10;
     setPos({
-      x: Math.min(x, window.innerWidth - r.width - 8),
-      y: y + r.height > window.innerHeight - 8 ? Math.max(8, y - r.height) : y,
+      x: Math.max(m, Math.min(x, window.innerWidth - w - m)),
+      y: y + h > window.innerHeight - m ? Math.max(m, Math.min(y - h, window.innerHeight - h - m)) : y,
     });
   }, [x, y]);
+
+  // The menu takes focus (VoiceOver follows its active item), and gives it back.
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.focus({ preventScroll: true });
+    return () => {
+      const at = document.activeElement;
+      if (prev?.isConnected && (!at || at === document.body || ref.current?.contains(at))) prev.focus({ preventScroll: true });
+    };
+  }, []);
 
   useEffect(() => {
     const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose();
@@ -65,6 +94,8 @@ export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; it
       ref={ref}
       className="ctx-menu"
       role="menu"
+      tabIndex={-1}
+      aria-activedescendant={active >= 0 ? `ctx-item-${active}` : undefined}
       style={{ left: pos.x, top: pos.y }}
       initial={choreo.initial}
       animate={choreo.animate}
@@ -77,6 +108,8 @@ export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; it
         ) : (
           <button
             key={i}
+            id={`ctx-item-${i}`}
+            tabIndex={-1}
             role="menuitem"
             className={`ctx-item${it.danger ? " danger" : ""}${active === i ? " active" : ""}`}
             disabled={it.disabled}

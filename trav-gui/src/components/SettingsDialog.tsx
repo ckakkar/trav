@@ -44,19 +44,27 @@ const GALLERY: Theme[] = THEME_GROUPS.flatMap((g) => g.ids);
 function ThemeGallery({ prefs, onPrefs, dark }: { prefs: UiPrefs; onPrefs: (p: UiPrefs) => void; dark: boolean }) {
   const current = effectiveTheme(prefs, dark);
   const label = (id?: Theme) => THEMES.find((t) => t.id === id)?.label ?? "—";
-  const [focusId, setFocusId] = useState<Theme>(current);
+  // With Match the Mac, which appearance a click chooses for: the one the Mac
+  // is in, to begin with; the other can be set without switching the Mac.
+  const [slot, setSlot] = useState<"light" | "dark">(dark ? "dark" : "light");
+  const forDark = prefs.autoTheme ? slot === "dark" : dark;
+  const chosen = prefs.autoTheme ? effectiveTheme(prefs, forDark) : current;
+  const [focusId, setFocusId] = useState<Theme>(chosen);
   const grid = useRef<HTMLDivElement>(null);
 
   const pick = (id: Theme, from?: HTMLElement | null) => {
-    const r = from?.getBoundingClientRect();
-    applyTheme(id, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined);
-    onPrefs(chooseTheme(prefs, id, dark));
+    // Put it on now if it's for the appearance on screen.
+    if (forDark === dark) {
+      const r = from?.getBoundingClientRect();
+      applyTheme(id, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined);
+    }
+    onPrefs(chooseTheme(prefs, id, forDark));
     setFocusId(id);
   };
   const card = (id: Theme) => grid.current?.querySelector<HTMLElement>(`[data-pick="${id}"]`) ?? null;
   // Opening on a theme far down the list shows it.
   useEffect(() => {
-    card(current)?.scrollIntoView?.({ block: "nearest" });
+    card(chosen)?.scrollIntoView?.({ block: "nearest" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -87,14 +95,24 @@ function ThemeGallery({ prefs, onPrefs, dark }: { prefs: UiPrefs; onPrefs: (p: U
           <div id="theme-label">Theme</div>
           <div className="mono faint set-hint">
             {prefs.autoTheme
-              ? `Light mode: ${label(prefs.lightTheme)} · Dark mode: ${label(prefs.darkTheme)} · a click sets the ${dark ? "Dark" : "Light"}-mode one`
+              ? `Light mode: ${label(prefs.lightTheme)} · Dark mode: ${label(prefs.darkTheme)}`
               : "a click puts it on · ⌘⇧L steps through them"}
           </div>
+          {prefs.autoTheme && (
+            <div className="seg theme-slots" role="radiogroup" aria-label="Choose the theme for">
+              {(["light", "dark"] as const).map((x) => (
+                <button key={x} type="button" className="chip" role="radio" aria-checked={slot === x} onClick={() => setSlot(x)}>
+                  {x === "light" ? "Light mode" : "Dark mode"}
+                  {(x === "dark") === dark && <span className="faint"> · now</span>}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <button
           className="btn ghost"
           onClick={(e) => {
-            const others = GALLERY.filter((id) => id !== current);
+            const others = GALLERY.filter((id) => id !== chosen);
             pick(others[Math.floor(Math.random() * others.length)], e.currentTarget);
           }}
         >
@@ -108,14 +126,14 @@ function ThemeGallery({ prefs, onPrefs, dark }: { prefs: UiPrefs; onPrefs: (p: U
             <div className="theme-picks">
               {g.ids.map((id) => {
                 const t = THEMES.find((x) => x.id === id)!;
-                const slot = prefs.autoTheme ? (prefs.lightTheme === id ? "light" : prefs.darkTheme === id ? "dark" : null) : null;
+                const badge = prefs.autoTheme ? (prefs.lightTheme === id ? "light" : prefs.darkTheme === id ? "dark" : null) : null;
                 return (
                   <button
                     key={t.id}
                     className="theme-pick"
                     data-pick={t.id}
-                    aria-pressed={current === t.id}
-                    tabIndex={(GALLERY.includes(focusId) ? focusId : current) === t.id ? 0 : -1}
+                    aria-pressed={chosen === t.id}
+                    tabIndex={(GALLERY.includes(focusId) ? focusId : chosen) === t.id ? 0 : -1}
                     onFocus={() => setFocusId(t.id)}
                     onClick={(e) => pick(t.id, e.currentTarget)}
                   >
@@ -127,7 +145,7 @@ function ThemeGallery({ prefs, onPrefs, dark }: { prefs: UiPrefs; onPrefs: (p: U
                     </span>
                     <span className="theme-name">
                       {t.label}
-                      {slot && <span className="theme-slot mono">{slot}</span>}
+                      {badge && <span className="theme-slot mono">{badge}</span>}
                     </span>
                     <span className="theme-note faint">{t.note}</span>
                   </button>
@@ -277,7 +295,7 @@ export function SettingsDialog({
             )}
           </div>
         </nav>
-        <div className="set-body">
+        <div className="set-body" key={section}>
           {!s ? (
             <div className="mono faint">Loading…</div>
           ) : section === "Downloads" ? (

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { DIALOG, useChoreo } from "@/lib/motion";
+import { isTopOverlay, pushOverlay } from "@/lib/overlays";
 
 export const ease = [0.17, 0.84, 0.44, 1] as const;
 
@@ -37,7 +38,11 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
+    const me = {};
+    const popOverlay = pushOverlay(me);
     const onKey = (e: KeyboardEvent) => {
+      // A dialog opened over this one (the palette, from the menu bar) has the keys.
+      if (!isTopOverlay(me)) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         close.current();
@@ -66,6 +71,7 @@ export function Modal({
     });
     return () => {
       window.removeEventListener("keydown", onKey, true);
+      popOverlay();
       prev?.focus?.();
     };
   }, [open]);

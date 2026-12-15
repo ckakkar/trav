@@ -42,7 +42,12 @@ describe("format", () => {
   });
 
   it("recognises magnets and bare info-hashes", () => {
-    expect(looksLikeMagnet("magnet:?xt=urn:btih:abc")).toBe(true);
+    expect(looksLikeMagnet("magnet:?xt=urn:btih:" + "ab".repeat(20))).toBe(true);
+    expect(looksLikeMagnet("magnet:?dn=x&xt=urn:btih:" + "A".repeat(32))).toBe(true); // base32
+    expect(looksLikeMagnet("magnet:?xt=urn:btmh:1220" + "cd".repeat(32))).toBe(true); // v2
+    // A magnet with no info-hash can't be added: not recognised.
+    expect(looksLikeMagnet("magnet:?foo=bar")).toBe(false);
+    expect(looksLikeMagnet("magnet:?xt=urn:btih:abc")).toBe(false);
     expect(looksLikeMagnet("  " + "A1".repeat(20) + " ")).toBe(true);
     expect(looksLikeMagnet("https://example.com")).toBe(false);
     expect(looksLikeMagnet("a1".repeat(19))).toBe(false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, createContext, useContext } from "react";
+import { useEffect, useMemo, useRef, useState, createContext, useContext } from "react";
 import { FolderOpen, Link2, Magnet } from "lucide-react";
 import type { TorrentPreview } from "@/lib/types";
 import { bytes, looksLikeMagnet } from "@/lib/format";
@@ -49,7 +49,8 @@ export function AddDialog({
   open: boolean;
   items: AddItem[];
   onClose: () => void;
-  onConsume: (n: number) => void;
+  /** These items are added: take them off the queue (by identity, not position). */
+  onConsume: (done: AddItem[]) => void;
   onEnqueue: (items: AddItem[]) => void;
   defaultSavePath: string;
   onAdded: (hash: string) => void;
@@ -70,11 +71,26 @@ export function AddDialog({
   const [magnetText, setMagnetText] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Follow the engine default until the user edits the field.
+  // Follow the engine default until the user edits the field. A one-off
+  // folder lasts while the dialog is open, not into the next one.
   const [pathTouched, setPathTouched] = useState(false);
   useEffect(() => {
     if (!pathTouched) setSavePath(defaultSavePath);
   }, [defaultSavePath, pathTouched]);
+  useEffect(() => {
+    if (open) return;
+    setPathTouched(false);
+    setSavePath(defaultSavePath);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Each submission is numbered: one still in flight after the dialog moved on
+  // (closed, reopened with something else) leaves the new one's state alone.
+  const submission = useRef(0);
+  useEffect(() => {
+    submission.current++;
+    setBusy(false);
+  }, [item]);
 
   useEffect(() => {
     setInspected(null);
@@ -103,9 +119,10 @@ export function AddDialog({
 
   const submit = async (all = false) => {
     if (!item) return;
+    const mine = ++submission.current;
     setBusy(true);
     const queue = all ? items : [item];
-    let consumed = 0;
+    const done: AddItem[] = [];
     for (const it of queue) {
       try {
         const usePrefs = it === item && preview && checked.some((c) => !c);
@@ -123,10 +140,10 @@ export function AddDialog({
         onError(String((e as Error)?.message ?? e));
         break;
       }
-      consumed++;
+      done.push(it);
     }
-    setBusy(false);
-    onConsume(consumed);
+    if (submission.current === mine) setBusy(false);
+    onConsume(done);
   };
 
   // Empty queue: magnet entry mode.
@@ -293,7 +310,7 @@ export function AddDialog({
       <footer className="modal-foot">
         <span className="mono faint">{preview ? `${bytes(selectedSize)} to download` : ""}</span>
         <div className="foot-actions">
-          <button className="btn ghost" onClick={() => onConsume(1)} disabled={busy}>
+          <button className="btn ghost" onClick={() => item && onConsume([item])} disabled={busy}>
             {items.length > 1 ? "Skip" : "Cancel"}
           </button>
           {items.length > 1 && (

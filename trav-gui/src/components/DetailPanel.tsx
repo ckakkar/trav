@@ -1,8 +1,8 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Copy, FolderOpen, RefreshCw, Plus, Check } from "lucide-react";
+import { Copy, FolderOpen, RefreshCw, Plus, Check, TriangleAlert } from "lucide-react";
 import type { TorrentDetails, FileInfo } from "@/lib/types";
 import type { SpeedHistory } from "@/lib/engine";
 import { ago, bytes, date, eta, pct, rate } from "@/lib/format";
@@ -32,6 +32,10 @@ export interface DetailActions {
   reannounce: (hash: string) => void;
   move: (hash: string) => void;
   limits: (hash: string) => void;
+  /** Start it again (after an error, say). */
+  resume: (hash: string) => void;
+  /** Check the data on disk against the torrent's hashes. */
+  recheck: (hash: string) => void;
   toast: (title: string, opts?: { body?: string; tone?: "info" | "ok" | "error" }) => void;
 }
 
@@ -51,6 +55,7 @@ export function DetailPanel({
   selectionCount: number;
 }) {
   const reg = useRegister();
+  const still = useReducedMotion();
   // Tabs slide in from the side they're on; a different torrent rises into place.
   const idx = TABS.findIndex((t) => t.id === tab);
   const prevIdx = useRef(idx);
@@ -104,9 +109,9 @@ export function DetailPanel({
           <motion.div
             key={`${tab}:${details.summary.infoHash}`}
             className="detail-pane"
-            initial={{ opacity: 0, x: dir * 22, y: dir ? 0 : 8 }}
+            initial={still ? { opacity: 0 } : { opacity: 0, x: dir * 22, y: dir ? 0 : 8 }}
             animate={{ opacity: 1, x: 0, y: 0 }}
-            transition={reg === "ink" ? { type: "spring", stiffness: 380, damping: 36 } : { duration: reg === "paper" ? 0.2 : 0.14, ease }}
+            transition={still ? { duration: 0.12 } : reg === "ink" ? { type: "spring", stiffness: 380, damping: 36 } : { duration: reg === "paper" ? 0.2 : 0.14, ease }}
           >
             {tab === "overview" && <Overview d={details} actions={actions} />}
             {tab === "files" && <Files key={details.summary.infoHash} d={details} actions={actions} />}
@@ -178,6 +183,28 @@ function Overview({ d, actions }: { d: TorrentDetails; actions: DetailActions })
         </div>
       </div>
 
+      {/* An error, up top with what can be done about it, not at the foot of the stats. */}
+      {s.error && (
+        <div className="ov-error" role="alert">
+          <TriangleAlert size={16} className="ov-error-icon" aria-hidden />
+          <div className="ov-error-text">
+            <strong>Stopped by an error</strong>
+            <span>{s.error}</span>
+          </div>
+          <div className="ov-error-actions">
+            <button className="chip" onClick={() => actions.resume(s.infoHash)}>
+              Try again
+            </button>
+            <button className="chip" onClick={() => actions.recheck(s.infoHash)}>
+              Check data
+            </button>
+            <button className="chip" onClick={() => reveal(path).catch((e) => actions.toast("Can't open folder", { body: String(e), tone: "error" }))}>
+              Show in Finder
+            </button>
+          </div>
+        </div>
+      )}
+
       <PieceMap pieces={d.pieces} inProgress={d.piecesInProgress} count={d.numPieces} />
 
       <div className="stats">
@@ -227,11 +254,6 @@ function Overview({ d, actions }: { d: TorrentDetails; actions: DetailActions })
         {d.comment && (
           <Stat label="Comment" wide>
             <span className="comment">{d.comment}</span>
-          </Stat>
-        )}
-        {s.error && (
-          <Stat label="Error" wide>
-            <span className="err-text">{s.error}</span>
           </Stat>
         )}
       </div>
