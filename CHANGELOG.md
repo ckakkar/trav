@@ -7,6 +7,28 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Settings › Appearance, with a picture of every theme in its family; a click puts one on, blooming out from the card, and the arrow keys move between them. With Match the Mac on, choose whether you're picking the Light-mode or the Dark-mode theme. Open it from the palette button in the sidebar or **Themes…** in the command palette. Notifications and Confirm before removing moved to App.
+- Three themes. **Blueprint** (Retro), a technical drawing: progress as dimension lines, a red-pencil bracket round the chosen row, a revision cloud round an error, dialogs on tracing paper and a title block for a status bar (built by Codex). **Circuit** (Future), a circuit board: copper traces with current running along them, gold when done, an SMD LED for each status, DIP switches and an edge connector. **E-ink** (Found objects), an e-reader screen: greys only, states told by shape and pattern, nothing glides, and things flash inverted where a real screen would refresh.
+- A torrent stopped by an error says so above its stats, with Try again, Check data and Show in Finder.
+- "No matches" offers Clear search and Show all; the empty library offers Create torrent too.
+- The row menu opens from the keyboard (⇧F10 or the menu key).
+
+### Changed
+- Dependencies: Tauri 2.13, Next 16.5, and fixes for the security advisories against `url`, `cookie` and others in the lock file (cargo-deny is clean, `npm audit` finds nothing). Building Trav needs Rust 1.95 or later.
+- CI runs on two macOS machines instead of five.
+
+### Fixed
+- Remove, Pause and their keys could act on a selected torrent the filter was hiding, or on the focused row after Escape had let go of the selection. They now act only on what's on screen.
+- Speed limits for several torrents at once set every one to the first one's values, so changing only the download limit wiped another torrent's upload limit. A field whose values differ shows "mixed" and, left alone, keeps each torrent's own.
+- Escape in the command palette, opened over Settings, closed Settings too and lost its changes.
+- An add that finished after its dialog had moved on to another magnet closed the new dialog and lost what was typed in it.
+- A save folder typed into a cancelled Add no longer sticks for the next one. Jumping to a torrent from the palette clears the search that hid it.
+- The row menu fits the window in every theme, and keeps keyboard focus.
+- Faint text reaches 4.5:1 contrast in Ink, Paper, Phosphor and Instrument; the keyboard ring shows on the current filter and Settings section in every theme.
+- Reduce Motion: the detail pane fades instead of sliding in, and looping animations stop.
+- The status bar fits a narrow window (Textmode cut off the upload speed), and its speeds open Bandwidth limits. A magnet link without an info-hash isn't offered as one.
+
+### Added
 - Four themes that turn the window into something else. **Swarm** fills it with particles that follow the transfers: pieces stream in from the edges of the window into each download's leading edge (as many as its speed), uploads leave as sparks, a finished download bursts in gold, dialogs gather out of a ring of light, a halo runs round the selected torrent and the speed readout pulls a vortex. **Departures** is a split-flap station board: names, figures and statuses are set one character to a flap, and they flip into place. **Receipt** is a till roll on a steel counter: dot-matrix headings, dot leaders, rubber-stamped statuses, the selected line circled in red pen, a torn edge between the list and the details, a barcode, and the till's display as the status bar; a finished download is stamped. **Comic** is a pop-art page: ink outlines, halftone dots, caption boxes, speech-bubble notifications and a starburst Add button.
 
 ### Removed
